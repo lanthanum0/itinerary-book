@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>行程本 · Citywalk 行程单合集</title>
+  <style>
+    :root {
+      --bg-paper: #F7F5F0;
+      --bg-card: #FFFFFF;
+      --bg-subtle: #EFECE5;
+      --ink-primary: #182230;
+      --ink-secondary: #435061;
+      --ink-muted: #6C7888;
+      --blue-hour: #244775;
+      --blue-hour-deep: #152B49;
+      --amber-gold: #C86D2D;
+      --amber-soft: #F7EAE0;
+      --frost-cyan: #3A6B8C;
+      --frost-soft: #E6F0F6;
+      --border-hairline: #E2DDD3;
+      --border-strong: #CFC8BC;
+      --shadow-float: 0 10px 32px rgba(18, 28, 42, 0.18);
+      --shadow-pill: 0 4px 14px rgba(18, 28, 42, 0.14);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --font-serif: "Songti SC", "Noto Serif SC", "STSong", Georgia, serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: var(--font-sans);
+      color: var(--ink-primary);
+      background: var(--bg-paper);
+      -webkit-font-smoothing: antialiased;
+      min-height: 100vh;
+    }
+
+    .wrap {
+      max-width: 880px;
+      margin: 0 auto;
+      padding: 64px 24px 48px;
+    }
+
+    header.site {
+      margin-bottom: 40px;
+    }
+
+    .site-eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--amber-gold);
+      margin-bottom: 14px;
+    }
+
+    h1.site-title {
+      font-family: var(--font-serif);
+      font-size: clamp(2.2rem, 6vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--blue-hour-deep);
+      line-height: 1.1;
+    }
+
+    .site-subtitle {
+      margin-top: 12px;
+      color: var(--ink-muted);
+      font-size: 1.02rem;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 20px;
+    }
+
+    a.card {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border-hairline);
+      border-radius: 16px;
+      padding: 26px 24px 22px;
+      text-decoration: none;
+      color: inherit;
+      overflow: hidden;
+      transition: box-shadow 0.2s ease, transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    a.card::before {
+      content: "";
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--blue-hour) 0%, var(--frost-cyan) 50%, var(--amber-gold) 100%);
+    }
+
+    a.card:hover {
+      box-shadow: var(--shadow-float);
+      transform: translateY(-3px);
+      border-color: var(--border-strong);
+    }
+
+    .card-title {
+      font-family: var(--font-serif);
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .card-meta {
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: var(--amber-gold);
+      letter-spacing: 0.02em;
+    }
+
+    .card-desc {
+      color: var(--ink-secondary);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    .card-cta {
+      margin-top: 6px;
+      font-weight: 600;
+      color: var(--blue-hour);
+      font-size: 0.92rem;
+    }
+
+    a.card:hover .card-cta { color: var(--amber-gold); }
+
+    footer.site {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border-hairline);
+      color: var(--ink-muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <div class="site-eyebrow">Citywalk Itineraries</div>
+      <h1 class="site-title">行程本</h1>
+      <p class="site-subtitle">个人 Citywalk 行程单合集 —— 每条动线一页，点进去看实景地图。</p>
+    </header>
+
+    <main class="grid">
+      <!-- 新增行程：复制下面这个 <a class="card">…</a>，改标题 / meta / 描述 / href 即可 -->
+      <a class="card" href="beijing-guomao-winter.html">
+        <h2 class="card-title">北京国贸冬日 Citywalk</h2>
+        <div class="card-meta">2026.12.26 周六 · 全程 3.21km · 步行 51分</div>
+        <p class="card-desc">国贸 CBD 室内连廊 + 跨东三环户外快拍 + 6 层露台平视 CCTV 的冬日动线。</p>
+        <span class="card-cta">查看动线 →</span>
+      </a>
+    </main>
+
+    <footer class="site">
+      行程本 · 自包含静态页 · 由 GitHub Pages 托管
+    </footer>
+  </div>
+</body>
+</html>

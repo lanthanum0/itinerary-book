@@ -130,6 +130,27 @@
       white-space: nowrap;
     }
 
+    .hud-home {
+      pointer-events: auto;
+      display: inline-flex;
+      align-items: center;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #F7F5F0;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      padding: 3px 10px;
+      border-radius: 999px;
+      text-decoration: none;
+      white-space: nowrap;
+      transition: background 0.18s ease;
+    }
+
+    .hud-home:hover {
+      background: rgba(255, 255, 255, 0.28);
+    }
+
     .hud-actions {
       pointer-events: auto;
       display: flex;
@@ -492,97 +513,6 @@
       padding: 2px 7px;
       border-radius: 999px;
       white-space: nowrap;
-    }
-
-    /* 用户自定义实拍附图区 */
-    .photo-gallery {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
-      gap: 8px;
-      padding: 10px;
-      background: #F1EFE9;
-    }
-
-    .photo-item {
-      position: relative;
-      background: #FFFFFF;
-      border-radius: 8px;
-      overflow: hidden;
-      border: 1px solid var(--border-hairline);
-    }
-
-    .photo-thumb-wrap {
-      position: relative;
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      cursor: zoom-in;
-      overflow: hidden;
-    }
-
-    .photo-thumb-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .photo-delete-btn {
-      position: absolute;
-      top: 5px;
-      right: 5px;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      border: none;
-      background: rgba(24, 34, 48, 0.78);
-      color: #FFFFFF;
-      font-size: 13px;
-      cursor: pointer;
-    }
-
-    .photo-caption-input {
-      width: 100%;
-      border: none;
-      border-top: 1px solid var(--border-hairline);
-      padding: 5px 7px;
-      font-size: 0.74rem;
-      font-family: var(--font-sans);
-      color: var(--ink-secondary);
-      outline: none;
-    }
-
-    .upload-strip {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding: 7px 14px;
-      background: #FAF8F4;
-      border-bottom: 1px solid var(--border-hairline);
-      font-size: 0.74rem;
-      color: var(--ink-muted);
-    }
-
-    .upload-strip.dragover {
-      background: var(--frost-soft);
-      color: var(--blue-hour);
-    }
-
-    .upload-btn {
-      padding: 4px 9px;
-      border-radius: 6px;
-      border: 1px solid var(--border-strong);
-      background: #FFFFFF;
-      color: var(--ink-primary);
-      font-size: 0.74rem;
-      font-weight: 600;
-      cursor: pointer;
-      white-space: nowrap;
-    }
-
-    .upload-btn:hover {
-      border-color: var(--blue-hour);
-      color: var(--blue-hour);
     }
 
     .drawer-body {
@@ -1612,6 +1542,7 @@
   <!-- 顶部悬浮 HUD -->
   <header class="top-hud">
     <div class="hud-brand">
+      <a class="hud-home" href="index.html" title="返回行程本">← 行程本</a>
       <span class="hud-brand-title">北京国贸冬日 Citywalk</span>
       <span class="hud-brand-meta" id="hudTotalWalk">全程 3.21km · 步行 51分</span>
     </div>
@@ -1642,13 +1573,6 @@
     <button type="button" class="drawer-close-btn" id="btnCloseDrawer" aria-label="关闭卡片">&times;</button>
     <div class="drawer-scroll" id="drawerScroll">
       <div id="drawerMedia"></div>
-      <div class="upload-strip" id="drawerUploadStrip">
-        <span>可拖拽或上传本地实拍替换/追加</span>
-        <label class="upload-btn">
-          + 附加实拍
-          <input type="file" id="drawerUploadInput" accept="image/jpeg,image/png,image/webp" multiple style="display:none" />
-        </label>
-      </div>
       <div class="drawer-body" id="drawerBody"></div>
     </div>
     <div class="drawer-footer-nav">
@@ -1756,7 +1680,7 @@
   <div id="printSheet" aria-hidden="true"></div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-  <script id="embedded-state" type="application/json">{"exportedAt":0,"images":{},"checklist":{}}</script>
+  <script id="embedded-state" type="application/json">{"exportedAt":0,"checklist":{}}</script>
 
   <script>
     (function () {
@@ -2021,7 +1945,7 @@
           coords: [39.91766, 116.44784],
           accessTip: '🚗 距国贸打车约 5–8 分钟（正北顺轴） · 🚶 距嘉里步行约 1.1km / 18分',
           photoUrl: 'https://perfectdailygrind.com/wp-content/uploads/2019/02/coffee-bar.jpg',
-          photoCaption: '氛围参考 · 精品自烘焙手冲吧台（可点击上传现场实拍）',
+          photoCaption: '氛围参考 · 精品自烘焙手冲吧台',
           desc: '朝阳区朝阳门外大街 6 号院 8 号楼 101 商铺（新城国际）。北京本地独立自烘焙品牌（「小雏菊」第 2 家店），人均约 39 元。推荐：<strong>茫茫海 dirty、五十铃与柚子、海盐可可卡布奇诺</strong>。<br>提示：<strong>未计入主路线</strong>；若打算打车往返，与嘉里中心 / 金台夕照同在正北轴线上更顺。'
         },
         {
@@ -2159,7 +2083,7 @@
       /* ==========================================================================
          应用状态与持久化
          ========================================================================== */
-      let appState = { updatedAt: 0, images: {}, checklist: {} };
+      let appState = { updatedAt: 0, checklist: {} };
       let activeNodeIdx = -1;
       let leafletMap = null;
       let routeBounds = null;
@@ -2172,7 +2096,7 @@
       let lastMapSnapshot = null;
 
       function loadState() {
-        let embedded = { exportedAt: 0, images: {}, checklist: {} };
+        let embedded = { exportedAt: 0, checklist: {} };
         try {
           const el = document.getElementById('embedded-state');
           if (el && el.textContent.trim()) embedded = JSON.parse(el.textContent);
@@ -2187,13 +2111,11 @@
         if (embedded.exportedAt && (!local || embedded.exportedAt > (local.updatedAt || 0))) {
           appState = {
             updatedAt: embedded.exportedAt,
-            images: embedded.images || {},
             checklist: embedded.checklist || {}
           };
         } else if (local) {
           appState = {
             updatedAt: local.updatedAt || Date.now(),
-            images: local.images || {},
             checklist: local.checklist || {}
           };
         }
@@ -2596,80 +2518,28 @@
 
       function renderDrawerMedia(node) {
         const container = document.getElementById('drawerMedia');
-        const imgs = appState.images[node.id] || [];
 
-        if (!imgs.length) {
-          const wrap = document.createElement('div');
-          wrap.className = 'drawer-photo-wrap';
+        const wrap = document.createElement('div');
+        wrap.className = 'drawer-photo-wrap';
 
-          const imgEl = document.createElement('img');
-          imgEl.src = node.photoUrl;
-          imgEl.alt = node.photoCaption;
-          imgEl.referrerPolicy = 'no-referrer';
-          imgEl.addEventListener('error', () => { imgEl.style.display = 'none'; });
+        const imgEl = document.createElement('img');
+        imgEl.src = node.photoUrl;
+        imgEl.alt = node.photoCaption;
+        imgEl.referrerPolicy = 'no-referrer';
+        imgEl.addEventListener('error', () => { imgEl.style.display = 'none'; });
 
-          const scrim = document.createElement('div');
-          scrim.className = 'drawer-photo-scrim';
-          scrim.innerHTML = `
-            <span class="drawer-photo-caption">${node.photoCaption}</span>
-            <span class="drawer-zoom-pill">点击放大</span>
-          `;
+        const scrim = document.createElement('div');
+        scrim.className = 'drawer-photo-scrim';
+        scrim.innerHTML = `
+          <span class="drawer-photo-caption">${node.photoCaption}</span>
+          <span class="drawer-zoom-pill">点击放大</span>
+        `;
 
-          wrap.addEventListener('click', () => openLightbox(node.photoUrl, node.photoCaption));
-          wrap.appendChild(imgEl);
-          wrap.appendChild(scrim);
-          container.innerHTML = '';
-          container.appendChild(wrap);
-          return;
-        }
-
-        const gallery = document.createElement('div');
-        gallery.className = 'photo-gallery';
-
-        imgs.forEach((imgObj) => {
-          const item = document.createElement('div');
-          item.className = 'photo-item';
-
-          const thumb = document.createElement('div');
-          thumb.className = 'photo-thumb-wrap';
-
-          const imgEl = document.createElement('img');
-          imgEl.src = imgObj.dataUrl;
-          imgEl.alt = imgObj.caption || node.title;
-          imgEl.addEventListener('click', () => openLightbox(imgObj.dataUrl, imgObj.caption || node.title));
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.className = 'photo-delete-btn';
-          delBtn.innerHTML = '&times;';
-          delBtn.addEventListener('click', (e) => {
-            e.stopPropagation();
-            appState.images[node.id] = (appState.images[node.id] || []).filter((i) => i.id !== imgObj.id);
-            saveState();
-            renderDrawerMedia(node);
-            showToast('已删除该张实拍图');
-          });
-
-          thumb.appendChild(imgEl);
-          thumb.appendChild(delBtn);
-
-          const input = document.createElement('input');
-          input.type = 'text';
-          input.className = 'photo-caption-input';
-          input.placeholder = '添加图注...';
-          input.value = imgObj.caption || '';
-          input.addEventListener('input', (e) => {
-            imgObj.caption = e.target.value;
-            saveState();
-          });
-
-          item.appendChild(thumb);
-          item.appendChild(input);
-          gallery.appendChild(item);
-        });
-
+        wrap.addEventListener('click', () => openLightbox(node.photoUrl, node.photoCaption));
+        wrap.appendChild(imgEl);
+        wrap.appendChild(scrim);
         container.innerHTML = '';
-        container.appendChild(gallery);
+        container.appendChild(wrap);
       }
 
       function renderDrawerBody(idx) {
@@ -2729,66 +2599,6 @@
       }
 
       /* ==========================================================================
-         本地图片上传与压缩
-         ========================================================================== */
-      function compressImageFile(file) {
-        return new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = (e) => {
-            const img = new Image();
-            img.onload = () => {
-              const MAX_DIM = 1200;
-              let { width, height } = img;
-              if (width > MAX_DIM || height > MAX_DIM) {
-                if (width > height) {
-                  height = Math.round((height * MAX_DIM) / width);
-                  width = MAX_DIM;
-                } else {
-                  width = Math.round((width * MAX_DIM) / height);
-                  height = MAX_DIM;
-                }
-              }
-              const canvas = document.createElement('canvas');
-              canvas.width = width;
-              canvas.height = height;
-              canvas.getContext('2d').drawImage(img, 0, 0, width, height);
-              resolve(canvas.toDataURL('image/jpeg', 0.78));
-            };
-            img.onerror = reject;
-            img.src = e.target.result;
-          };
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-      }
-
-      async function handleUploadFiles(fileList) {
-        if (activeNodeIdx < 0) return;
-        const node = NODES[activeNodeIdx];
-        const files = Array.from(fileList).filter((f) => /^image\/(jpeg|png|webp)$/i.test(f.type));
-        if (!files.length) {
-          showToast('请选择 JPG / PNG / WebP 格式图片');
-          return;
-        }
-        if (!appState.images[node.id]) appState.images[node.id] = [];
-        for (const f of files) {
-          try {
-            const dataUrl = await compressImageFile(f);
-            appState.images[node.id].push({
-              id: 'img_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
-              dataUrl,
-              caption: ''
-            });
-          } catch (err) {
-            console.error(err);
-          }
-        }
-        saveState();
-        renderDrawerMedia(node);
-        showToast(`已为「${node.label}」附加 ${files.length} 张图片`);
-      }
-
-      /* ==========================================================================
          行前清单与弹窗交互
          ========================================================================== */
       function renderChecklist() {
@@ -2843,7 +2653,6 @@
       function exportStandaloneHtml() {
         const payload = {
           exportedAt: Date.now(),
-          images: appState.images,
           checklist: appState.checklist
         };
         const clone = document.documentElement.cloneNode(true);
@@ -3410,8 +3219,7 @@
           : '国贸 CBD 矢量路网 · 行程局部裁切截图';
 
         const stopsHtml = NODES.map((node, idx) => {
-          const userImgs = appState.images[node.id] || [];
-          const photoSrc = userImgs.length ? userImgs[0].dataUrl : node.photoUrl;
+          const photoSrc = node.photoUrl;
           const isDataUrl = photoSrc.startsWith('data:');
           const nextSeg = idx < SEGMENTS.length ? SEGMENTS[idx] : null;
           const legHtml = nextSeg
@@ -3753,8 +3561,7 @@
         const mapImg = await loadCorsImage(snapshot.dataUrl, 3000);
         const stopImgs = await Promise.all(
           NODES.map((node) => {
-            const userImgs = appState.images[node.id] || [];
-            const src = userImgs.length ? userImgs[0].dataUrl : node.photoUrl;
+            const src = node.photoUrl;
             return loadCorsImage(src, 1800);
           })
         );
@@ -4190,23 +3997,6 @@
 
         document.getElementById('btnNextNode').addEventListener('click', () => {
           if (activeNodeIdx < NODES.length - 1) openStopDrawer(activeNodeIdx + 1);
-        });
-
-        const uploadInput = document.getElementById('drawerUploadInput');
-        uploadInput.addEventListener('change', (e) => {
-          if (e.target.files && e.target.files.length) {
-            handleUploadFiles(e.target.files);
-            e.target.value = '';
-          }
-        });
-
-        const strip = document.getElementById('drawerUploadStrip');
-        strip.addEventListener('dragover', (e) => { e.preventDefault(); strip.classList.add('dragover'); });
-        strip.addEventListener('dragleave', () => strip.classList.remove('dragover'));
-        strip.addEventListener('drop', (e) => {
-          e.preventDefault();
-          strip.classList.remove('dragover');
-          if (e.dataTransfer.files && e.dataTransfer.files.length) handleUploadFiles(e.dataTransfer.files);
         });
 
         const infoModal = document.getElementById('infoModal');
