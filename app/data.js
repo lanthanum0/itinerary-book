@@ -4,7 +4,7 @@
 /** @typedef {{icon: string, text: string | string[], todo?: boolean}} Note */
 /** @typedef {{mode: string, m: number, min: number, indoor: boolean, via: string, path: number[][], real: boolean}} Leg */
 /** @typedef {{name: string, at: number[]}} Look */
-/** @typedef {{key: string, name: string, icon: string, at: number[], raw: number[], gid?: string, photo?: string, alt: string, notes: Note[]}} Place */
+/** @typedef {{key: string, name: string, icon: string, at: number[], raw: number[], gid?: string, photo?: string, alt: string, brief: Note[], notes: Note[]}} Place */
 /** @typedef {Place & {i: number, day: Day, start: string, end: string, t0: number, t1: number, leg: Leg | null, look: Look[], options: Place[]}} Stop */
 /** @typedef {{date: string, midnight: number, stops: Stop[]}} Day */
 /** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, notes: Note[], pack: {icon: string, name: string}[], world: boolean, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
@@ -44,7 +44,7 @@ export async function loadTrip(id) {
   /** @returns {Place} */
   const place = (/** @type {any} */ p, /** @type {string} */ key) => ({
     key, name: p.name, icon: p.icon ?? 'pin', raw: p.at, at: project(p.at), gid: p.gid,
-    photo: file(p.photo), alt: p.alt ?? p.name, notes: p.notes ?? [],
+    photo: file(p.photo), alt: p.alt ?? p.name, brief: p.brief ?? [], notes: p.notes ?? [],
   });
 
   /** @type {Stop[]} */
@@ -52,6 +52,7 @@ export async function loadTrip(id) {
   /** @type {Day[]} */
   const days = raw.days.map((/** @type {any} */ d, /** @type {number} */ k) => {
     const midnight = Date.parse(`${d.date}T00:00:00${raw.tz ?? '+08:00'}`);
+    if (Number.isNaN(midnight)) throw new Error(`日期或时区写错了：${d.date} ${raw.tz ?? ''}`);
     /** @type {Day} */
     const day = { date: d.date, midnight, stops: [] };
     let clock = 0; // 只往前走：23:50 之后的 00:30 算第二天凌晨
@@ -69,7 +70,7 @@ export async function loadTrip(id) {
       };
       if (prev && s.leg) {
         const { mode = 'walk', m = 0, min = 0, indoor = false, via = '', path } = s.leg;
-        stop.leg = { mode, m, min, indoor, via, real: !!path, path: [prev.at, ...(path ?? []).map(project), stop.at] };
+        stop.leg = { mode, m, min, indoor, via, real: !!path, path: soften([prev.at, ...(path ?? []).map(project), stop.at], indoor ? Infinity : 14) };
       }
       day.stops.push(stop);
       stops.push(stop);
@@ -104,6 +105,21 @@ export function navLink(trip, p, mode = 'walk') {
   }
   const q = new URLSearchParams({ to: `${p.at[1].toFixed(6)},${p.at[0].toFixed(6)},${p.name}`, mode: { car: 'car', bus: 'bus', train: 'bus', bike: 'ride' }[mode] ?? 'walk', coordinate: 'gaode', callnative: '1', src: 'itinerary-book' });
   return `https://uri.amap.com/navigation?${q}`;
+}
+
+/** 转角磨圆。户外沿街走，只磨一点；室内没有走廊数据，整段画成一条顺的弧线。 @param {number[][]} pts @param {number} r 圆角，米 */
+function soften(pts, r) {
+  const k = Math.cos((pts[0][0] * Math.PI) / 180), out = [pts[0]];
+  const gap = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(b[0] - a[0], (b[1] - a[1]) * k) * 111320;
+  const mix = (/** @type {number[]} */ a, /** @type {number[]} */ b, /** @type {number} */ t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  for (let i = 1; i < pts.length - 1; i++) {
+    const v = pts[i], whole = (/** @type {number} */ j) => (j === 0 || j === pts.length - 1 ? 1 : 0.5); // 两头的线段可以整段弯，中间的各让一半
+    const cut = (/** @type {number} */ j) => { const d = gap(v, pts[j]); return d ? mix(v, pts[j], Math.min(whole(j), r / d)) : v; };
+    const a = cut(i - 1), b = cut(i + 1);
+    for (let t = 0; t <= 1; t += r === Infinity ? 0.08 : 0.25) out.push(mix(mix(a, v, t), mix(v, b, t), t));
+  }
+  out.push(pts[pts.length - 1]);
+  return out;
 }
 
 /** 国内底图用 GCJ-02 坐标，数据里统一写 WGS-84。 @param {number[]} p */

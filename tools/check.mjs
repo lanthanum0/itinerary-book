@@ -15,6 +15,8 @@ for (const id of JSON.parse(readFileSync(new URL('index.json', root), 'utf8'))) 
   const icons = (where, list = []) => list.forEach((n) => { if (!ICONS[n.icon]) say(where, `没有图标 ${n.icon}`); if (!(n.text ?? n.name)) say(where, '有一条没写内容'); });
 
   if (!trip.title) say('title', '没写标题');
+  if (trip.tz && !/^[+-]\d\d:\d\d$/.test(trip.tz)) say('tz', '时区要写成 +09:00');
+  if (trip.region && !['cn', 'world'].includes(trip.region)) say('region', '只能是 cn 或 world');
   file('cover', trip.cover);
   icons('notes', trip.notes); icons('pack', trip.pack);
   if (!trip.days?.length) say('days', '至少要有一天');
@@ -34,7 +36,7 @@ for (const id of JSON.parse(readFileSync(new URL('index.json', root), 'utf8'))) 
       if (!s.time?.length) say(where, '没写时间');
       file(where, s.photo); icons(where, s.notes);
       (s.look ?? []).forEach((l) => isAt(l.at) || say(where, `look ${l.name} 的坐标不对`));
-      (s.options ?? []).forEach((o) => { if (!isAt(o.at)) say(where, `备选 ${o.name} 的坐标不对`); file(where, o.photo); icons(where, o.notes); });
+      (s.options ?? []).forEach((o) => { if (!isAt(o.at)) say(where, `备选 ${o.name} 的坐标不对`); file(where, o.photo); icons(where, o.brief); icons(where, o.notes); });
       if (prev && s.leg?.m && meters(prev, s.at) > s.leg.m * 1.15 + 40) say(where, `leg.m 是 ${s.leg.m} 米，比直线距离 ${Math.round(meters(prev, s.at))} 米还短，检查坐标或距离`);
       if (s.leg && !ICONS[s.leg.mode ?? 'walk']) say(where, `没有交通方式 ${s.leg.mode}`);
       prev = s.at;

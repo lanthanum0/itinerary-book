@@ -16,7 +16,7 @@ function emblem(trip) {
   svg.setAttribute('viewBox', '0 0 100 100');
   svg.setAttribute('class', 'route');
   svg.setAttribute('aria-hidden', 'true');
-  svg.innerHTML = `<path pathLength="1" d="M${line.map((q) => at(q).join(' ')).join('L')}"/>${trip.stops.map((s, i) => { const [x, y] = at(xy(s.at)); return `<circle cx="${x}" cy="${y}" r="2" style="--d:${Math.round(150 + (1500 * i) / trip.stops.length)}ms"/>`; }).join('')}`;
+  svg.innerHTML = `<path pathLength="1" d="M${line.map((q) => at(q).join(' ')).join('L')}"/>${trip.stops.map((s, i) => { const [x, y] = at(xy(s.at)); return `<circle cx="${x}" cy="${y}" r="3" style="--d:${Math.round(150 + (1500 * i) / trip.stops.length)}ms"/>`; }).join('')}`;
   return svg;
 }
 
