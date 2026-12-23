@@ -4,7 +4,7 @@
 /** @typedef {{icon: string, text: string | string[], todo?: boolean}} Note */
 /** @typedef {{mode: string, m: number, min: number, indoor: boolean, via: string, path: number[][], real: boolean}} Leg */
 /** @typedef {{name: string, at: number[]}} Look */
-/** @typedef {{key: string, name: string, icon: string, at: number[], raw: number[], gid?: string, photo?: string, alt: string, brief: Note[], notes: Note[]}} Place */
+/** @typedef {{key: string, name: string, icon: string, at: number[], raw: number[], gid?: string, photo?: string, alt: string, ref: boolean, brief: Note[], notes: Note[]}} Place */
 /** @typedef {Place & {i: number, day: Day, start: string, end: string, t0: number, t1: number, leg: Leg | null, look: Look[], options: Place[]}} Stop */
 /** @typedef {{date: string, midnight: number, stops: Stop[]}} Day */
 /** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, notes: Note[], pack: {icon: string, name: string}[], world: boolean, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
@@ -44,7 +44,7 @@ export async function loadTrip(id) {
   /** @returns {Place} */
   const place = (/** @type {any} */ p, /** @type {string} */ key) => ({
     key, name: p.name, icon: p.icon ?? 'pin', raw: p.at, at: project(p.at), gid: p.gid,
-    photo: file(p.photo), alt: p.alt ?? p.name, brief: p.brief ?? [], notes: p.notes ?? [],
+    photo: file(p.photo), alt: p.alt ?? p.name, ref: !!p.ref, brief: p.brief ?? [], notes: p.notes ?? [],
   });
 
   /** @type {Stop[]} */
@@ -78,6 +78,7 @@ export async function loadTrip(id) {
     return day;
   });
 
+  if (!stops.length) throw new Error(`${id} 一站都没有`);
   const walks = stops.flatMap((s) => (s.leg?.mode === 'walk' ? [s.leg] : []));
   return {
     id, raw, world, days, stops, title: raw.title, city: raw.city ?? '', cover: file(raw.cover),

@@ -71,11 +71,14 @@ function start(trip) {
   /** @param {{photo?: string, alt: string}} p */
   const photo = (p) => p.photo && h('img', { src: p.photo, alt: p.alt, loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (/** @type {Event} */ e) => /** @type {Element} */ (e.target).remove() });
 
+  /** 不是实地拍的照片要说一声。 @param {Place} p */
+  const mark = (p) => p.ref && p.photo && h('span', { class: 'ref' }, '参考图');
+
   /** 备选地点：平时一行，点开看详情，地图同时对准它。 @param {Stop} s @param {Place} o @param {number} k */
   const option = (s, o, k) => {
     const open = h('button', { 'aria-expanded': 'false', 'aria-label': o.name },
-      photo(o) || h('i'), h('span', {}, h('h3', {}, o.name), h('span', { class: 'brief' }, o.brief.map((n) => h('span', {}, icon(n.icon), n.text)))));
-    const el = h('section', { class: 'option' }, h('div', { class: 'head' }, open, go(o)), h('div', { class: 'fold' }, h('div', {}, o.notes.map((n) => fact(n)))));
+      h('span', { class: 'pic' }, photo(o) || h('i'), mark(o)), h('span', {}, h('h3', {}, o.name), h('span', { class: 'brief' }, o.brief.map((n) => h('span', {}, icon(n.icon), n.text)))));
+    const el = h('section', { class: 'option' }, h('div', { class: 'head' }, open, go(o)), h('div', { class: 'fold' }, h('div', {}, o.notes.map((n, j) => fact(n, `${o.key}#${j}`)))));
     open.addEventListener('click', () => {
       const yes = !el.classList.contains('open');
       closeOptions(s.i + 1);
@@ -91,7 +94,7 @@ function start(trip) {
 
   /** @param {Stop} s */
   const stopCard = (s) => h('li', { class: 'slide' },
-    h('div', { class: 'hero', style: `background:${skyGradient(s.t0, s.t1, s.at, '180deg')}` }, photo(s),
+    h('div', { class: 'hero', style: `background:${skyGradient(s.t0, s.t1, s.at, '180deg')}` }, photo(s), mark(s),
       h('div', { class: 'cap' }, h('time', { class: 'num' }, s.start, s.end && h('small', {}, s.end)), h('h2', {}, s.name)),
       go(s, s.leg)),
     h('div', { class: 'facts' },
@@ -100,7 +103,7 @@ function start(trip) {
       s.options.map((o, k) => option(s, o, k))));
 
   /** @param {Stop} s @param {number} k @param {Stop[]} list */
-  const row = (s, k, list) => h('button', { class: `row ${list[k + 1] ? 'next' : ''} ${list[k + 1]?.leg?.indoor ? 'in' : ''}`, onclick: () => { lower(); goTo(s.i); } }, num(s.start),
+  const row = (s, k, list) => h('button', { class: `row ${list[k + 1] ? 'next' : ''} ${list[k + 1]?.leg?.indoor ? 'in' : ''}`, onclick: () => { goTo(s.i); requestAnimationFrame(lower); } }, num(s.start),
     h('span', { class: `dot ${dark(s) ? 'dark' : ''}`, style: `background:${sky(altitude(mid(s), s.at))}` }, icon(s.icon)), h('span', {}, s.name));
   /** 按下就显示名字，松手才算勾；按久了只看名字，不勾。 @param {{icon: string, name: string}} p @param {HTMLElement} label */
   const packed = (p, label) => {
@@ -154,7 +157,7 @@ function start(trip) {
     option: (i, k) => {
       const el = slides[i + 1].querySelectorAll('.option')[k];
       if (!el.classList.contains('open')) el.querySelector('button')?.click();
-      el.scrollIntoView({ behavior: glide(), block: 'center' });
+      if (!wide.matches) lift();
     },
     empty: () => (lifted() ? lower() : goTo(-1)),
     inset: () => (wide.matches ? { top: 0, bottom: 0, left: sheet.offsetWidth, strip: 0 } : { top: 44, bottom: peek(), left: 0, strip: gap.offsetHeight - openTop() - 48 }),
@@ -322,18 +325,23 @@ function start(trip) {
   viewer.addEventListener('cancel', (e) => { e.preventDefault(); closePhoto(); });
   /** @type {{y: number, t: number, dy: number} | null} */
   let pull = null;
-  viewer.addEventListener('pointerdown', (e) => { pull = e.isPrimary ? { y: e.clientY, t: performance.now(), dy: 0 } : null; if (pull) viewer.classList.add('held'); });
+  let pulled = false;
+  viewer.addEventListener('pointerdown', (e) => { if (!e.isPrimary) return; pulled = false; pull = { y: e.clientY, t: performance.now(), dy: 0 }; viewer.classList.add('held'); });
   viewer.addEventListener('pointermove', (e) => { if (!pull || !e.isPrimary) return; pull.dy = e.clientY - pull.y; big.style.transform = `translateY(${pull.dy}px) scale(${1 - Math.min(0.2, Math.abs(pull.dy) / 1600)})`; });
   const letGo = (/** @type {PointerEvent} */ e) => {
+    if (!e.isPrimary) return;
     viewer.classList.remove('held');
     if (!pull) return;
     const { dy, t } = pull;
     pull = null;
-    if (e.type === 'pointerup' && (Math.abs(dy) < 6 || Math.abs(dy) > 90 || Math.abs(dy) / (performance.now() - t) > 0.4)) closePhoto();
+    pulled = Math.abs(dy) > 6;
+    if (!pulled) return; // 点一下关闭，交给 click，不然收起后这次点按会落到卡片上又打开
+    if (e.type === 'pointerup' && (Math.abs(dy) > 90 || Math.abs(dy) / (performance.now() - t) > 0.4)) closePhoto();
     else big.style.transform = '';
   };
   viewer.addEventListener('pointerup', letGo);
   viewer.addEventListener('pointercancel', letGo);
+  viewer.addEventListener('click', () => { if (!pulled) closePhoto(); });
 
   deck.addEventListener('click', (e) => {
     const t = /** @type {Element} */ (e.target), i = slides.findIndex((s) => s.contains(t)) - 1;

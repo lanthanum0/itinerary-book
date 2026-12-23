@@ -6,7 +6,8 @@ import { icon } from './icons.js';
 import { altitude, light } from './sun.js';
 
 const L = /** @type {any} */ (globalThis).L;
-const LABELS_FROM = 16.4; // 看单个站点时才叠上路名、地铁口和店名
+const LABELS_FROM = 15;   // 比这更远就不叠标注
+const NAMES = 0.62;       // 路名、地铁口和店名压淡一点，不和路线抢
 const CLOSE = 17.3;       // 看单个站点时最多放大到这里
 const EDGE = 110;         // 夜色边缘有多软，像素
 
@@ -82,7 +83,9 @@ export function createMap(el, trip, on) {
   map.fitBounds(everything);
   L.control.attribution({ prefix: false, position: 'topright' }).addTo(map);
   // 夜色：三层幕布，反色、拉开明暗、垫底色，盖到哪，哪里就入夜。高德没有公开的夜间瓦片，所以用白天的瓦片现调
-  map.createPane('names');
+  // 最底下垫一层地面色：瓦片还没到的地方，白天是地面，夜里也跟着变暗，不会露白
+  const floor = L.DomUtil.create('div', 'floor', map.createPane('floor'));
+  const names = map.createPane('names');
   const shades = ['shade', 'gain', 'tint'].map((name) => L.DomUtil.create('div', 'shade', map.createPane(name)));
   const layers = tiles(trip.world);
   layers.forEach((t) => t.addTo(map));
@@ -215,6 +218,10 @@ export function createMap(el, trip, on) {
     }
     const origin = map.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setTransform(canvas, origin, 1);
+    floor.style.width = `${w}px`; floor.style.height = `${h}px`;
+    L.DomUtil.setPosition(floor, origin);
+    // 看全程时不带字；离开封面，或者自己放大了，字才出来
+    names.style.opacity = String(NAMES * Math.min(1, Math.max(state.p, (map.getZoom() - 16.4) / 0.8, 0)));
     for (const s of shades) {
       s.style.display = night ? '' : 'none'; // 白天不占绘制
       s.style.width = `${w + EDGE + 20}px`; s.style.height = `${h}px`;
