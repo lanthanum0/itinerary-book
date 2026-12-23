@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-light="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef2f5" />
+  <title>行程本</title>
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css" />
+  <link rel="stylesheet" href="app/base.css" />
+  <link rel="stylesheet" href="app/trip.css" />
+  <script src="vendor/leaflet/leaflet.js" defer></script>
+  <script type="module" src="app/trip.js" blocking="render"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <div class="veil" aria-hidden="true"></div>
+  <a class="back" href="./" aria-label="行程本" title="行程本"></a>
+  <main class="sheet" id="sheet">
+    <div class="gap"></div>
+    <div class="body">
+      <div class="bar"><div class="ribbon" id="ribbon" role="slider" tabindex="0" aria-label="时间轴"></div></div>
+      <ol class="deck" id="deck"></ol>
+    </div>
+  </main>
+  <dialog class="viewer" id="viewer"><img alt="" /><p></p></dialog>
+</body>
+</html>
