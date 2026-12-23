@@ -216,6 +216,7 @@ export function createMap(el, trip, on) {
     const origin = map.containerPointToLayerPoint([0, 0]);
     L.DomUtil.setTransform(canvas, origin, 1);
     for (const s of shades) {
+      s.style.display = night ? '' : 'none'; // 白天不占绘制
       s.style.width = `${w + EDGE + 20}px`; s.style.height = `${h}px`;
       L.DomUtil.setPosition(s, origin.add([(1 - night) * (w + 20) - night * EDGE, 0]));
     }

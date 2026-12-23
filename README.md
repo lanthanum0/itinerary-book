@@ -28,4 +28,4 @@ python3 -m http.server 8000
 
 ## 第三方
 
-[Leaflet](https://leafletjs.com/)（BSD-2）、[Tabler Icons](https://tabler.io/icons)（MIT）、Barlow Condensed 数字子集（OFL 1.1），都放在仓库里。底图来自高德地图。
+[Leaflet](https://leafletjs.com/)（BSD-2）、[Tabler Icons](https://tabler.io/icons)（MIT）、Barlow Condensed 数字子集（OFL 1.1），都放在仓库里。底图来自高德地图。户外路线贴街时参考了 [OpenStreetMap](https://www.openstreetmap.org/copyright)（经 Overture Maps）的道路数据。
