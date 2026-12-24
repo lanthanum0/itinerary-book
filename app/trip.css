@@ -1,10 +1,10 @@
 /* 手机优先：地图铺满，卡片浮在上面。整页只有原生滚动，没有自写的手势物理。 */
 :root {
   --top: max(12px, env(safe-area-inset-top)); --bottom: max(14px, env(safe-area-inset-bottom));
-  --side: 20px; --rail: 44px; --hero: clamp(206px, 35vh, 300px);
-  --peek: calc(var(--rail) + 10px + var(--hero) + var(--bottom)); --strip: calc(var(--top) + 84px);
+  --side: 20px; --rail: 44px; --hero: clamp(114px, 17vh, 132px);
+  --peek: calc(var(--rail) + 10px + var(--hero) + var(--bottom)); --strip: max(190px, 34vh); /* 收着时露出多少；拉起后地图留多少 */
 }
-@supports (height: 1dvh) { :root { --hero: clamp(206px, 35dvh, 300px); } }
+@supports (height: 1dvh) { :root { --hero: clamp(114px, 17dvh, 132px); --strip: max(190px, 34dvh); } }
 html, body { height: 100%; overflow: hidden; }
 
 /* 地图 */
@@ -12,16 +12,21 @@ html, body { height: 100%; overflow: hidden; }
 #map .maplibregl-canvas { outline: 0; }
 .over { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .over > canvas { width: 100%; height: 100%; }
-.credit { position: absolute; left: 10px; bottom: calc(var(--peek) + 5px); padding: 3px 6px; border-radius: 7px; background: var(--ground); font-size: 10px; line-height: 1; color: var(--ink-2); opacity: .85; pointer-events: none; transition: opacity .2s, background-color .6s, color .6s; }
-.up .credit { opacity: 0; }
-.probe { position: absolute; color: var(--lamp); outline-color: var(--sky); background-color: var(--card); transition: color .6s, outline-color .6s, background-color .6s; visibility: hidden; }
+.sweep { position: absolute; inset: 0 auto 0 0; width: calc(100% + 120px); overflow: hidden; pointer-events: none; visibility: hidden; will-change: transform; -webkit-mask-image: linear-gradient(90deg, transparent, #000 120px); mask-image: linear-gradient(90deg, transparent, #000 120px); } /* 120px 要和 sweep.js 的 SOFT 一致 */
+.sweep.left { -webkit-mask-image: linear-gradient(270deg, transparent, #000 120px); mask-image: linear-gradient(270deg, transparent, #000 120px); }
+.sweep.open { visibility: visible; }
+.sweep > .hold { position: absolute; inset: 0 auto 0 0; width: calc(100% - 120px); will-change: transform; }
+.credit { position: absolute; left: 10px; top: -23px; padding: 3px 6px; border-radius: 7px; background: var(--ground); font-size: 10px; line-height: 1; color: var(--ink-2); opacity: .9; pointer-events: none; transition: opacity .2s; } /* 跟着天光轴走，拉起后也看得到 */
+.credit a { pointer-events: auto; }
+.credit.gone { opacity: 0; }
+.probe { position: absolute; color: var(--lamp); outline-color: var(--sky); background-color: var(--card); visibility: hidden; }
 
 /* 点：平时是图标，选中时照片从中心长出来 */
 .pin-hit { position: absolute; left: -22px; top: -22px; display: grid; place-items: center; grid-template: 44px / 44px; width: 44px; height: 44px; pointer-events: auto; will-change: transform; }
 .pin, .face { grid-area: 1 / 1; display: grid; place-items: center; border-radius: 50%; background: #fff; color: #101821; }
 .pin { width: 24px; height: 24px; box-shadow: 0 0 0 .5px var(--line), 0 2px 6px rgba(16, 24, 33, .28); transition: transform .32s var(--ease), opacity .2s; }
 .pin svg { width: 14px; height: 14px; }
-.far .pin { transform: scale(.78); }
+.far .pin { transform: scale(.78); } .tight .pin { transform: scale(.82); } /* 卡片拉起看全程时，点靠得近，缩小一点 */
 .face { width: 60px; height: 60px; border: 3px solid #fff; background: #fff center / cover; box-shadow: 0 6px 18px rgba(8, 14, 26, .4); opacity: 0; transform: scale(.42); transition: transform .38s var(--ease), opacity .18s; pointer-events: none; }
 .face svg { width: 26px; height: 26px; }
 .on .face { opacity: 1; transform: none; background-image: var(--photo); }
@@ -38,7 +43,7 @@ html, body { height: 100%; overflow: hidden; }
 .back { position: fixed; z-index: 20; top: var(--top); left: 14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--float); color: var(--ink); box-shadow: 0 0 0 .5px var(--rim), 0 2px 10px rgba(8, 14, 26, .18); }
 
 /* 右上角菜单 */
-.more { position: fixed; z-index: 20; top: var(--top); right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--float); color: var(--ink); box-shadow: 0 0 0 .5px var(--rim), 0 2px 10px rgba(8, 14, 26, .18); transition: transform .16s var(--ease-out), opacity .2s, background-color .6s, color .6s; }
+.more { position: fixed; z-index: 20; top: var(--top); right: 14px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--float); color: var(--ink); box-shadow: 0 0 0 .5px var(--rim), 0 2px 10px rgba(8, 14, 26, .18); transition: transform .16s var(--ease-out), opacity .2s, background-color .14s, color .14s; }
 .more:active { transform: scale(.97); }
 .away { position: fixed; inset: 0; z-index: 25; display: none; }
 .away.open { display: block; }
@@ -62,19 +67,22 @@ html, body { height: 100%; overflow: hidden; }
 .sheet { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; overscroll-behavior: contain; pointer-events: none; scrollbar-width: none; }
 .sheet.live { scroll-snap-type: y proximity; }
 .sheet::-webkit-scrollbar, .deck::-webkit-scrollbar { display: none; }
-.gap { height: calc(100% - var(--peek)); scroll-snap-align: start; }
-.body { position: relative; isolation: isolate; display: flow-root; pointer-events: auto; scroll-snap-align: start; scroll-margin-top: var(--strip); }
+.gap { height: calc(100% - var(--peek)); }
+.gap i { display: block; height: 1px; scroll-snap-align: start; } /* 收着时的吸附点。只能是一条线：做成一大块的话，只要还露着一点，Chrome 就不让停在别处 */
+.body { position: relative; isolation: isolate; display: flow-root; pointer-events: auto; scroll-margin-top: var(--strip); }
+.stage { position: absolute; top: calc(-1 * var(--strip)); bottom: 0; width: 1px; pointer-events: none; scroll-snap-align: start; } /* 拉起时的吸附区。从屏幕顶开始、盖满整屏，拉起之后往下看才能随处停，不会被吸回来 */
 .shelf { overflow: hidden; overflow: clip; } /* 高度由 trip.js 按当前这张卡定，多出来的裁掉 */
-.body::before { content: ''; position: absolute; z-index: -1; inset: -20px 0 0; background: linear-gradient(transparent, var(--bg) 62px); } /* 天光轴往下，地图淡掉，不露半截地名 */
+.shade { position: absolute; z-index: -1; inset: -34px 0 0; overflow: hidden; background: var(--bg); -webkit-mask-image: linear-gradient(transparent, #000 74px); mask-image: linear-gradient(transparent, #000 74px); } /* 天光轴往下，地图淡掉，不露半截地名 */
+.shade i { position: absolute; inset: 0; background: var(--bg); }
 
 /* 天光轴：一格一站，宽度大致按停留时长，颜色是那段时间真实的天色 */
 .bar { position: sticky; z-index: 5; top: 0; margin-top: calc(-1 * var(--top)); padding: var(--top) var(--side) 10px; pointer-events: none; }
-.bar::before { content: ''; position: absolute; inset: 0 0 -8px; background: linear-gradient(var(--bg) 76%, transparent); opacity: 0; transition: opacity .2s, background-color .6s; }
+.bar::before { content: ''; position: absolute; inset: 0 0 -8px; background: linear-gradient(var(--bg) 76%, transparent); opacity: 0; transition: opacity .2s, background-color .14s; }
 .deep:not(.home) .bar::before { opacity: 1; }
 .deep :is(.back, .more) { opacity: 0; pointer-events: none; }
-.ribbon { position: relative; pointer-events: auto; height: var(--rail); border-radius: 13px; overflow: hidden; box-shadow: 0 0 0 .5px var(--rim), var(--shadow); touch-action: pan-y; cursor: pointer; background: var(--float); transition: background-color .6s; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ribbon { position: relative; contain: strict; pointer-events: auto; height: var(--rail); border-radius: 13px; overflow: hidden; box-shadow: 0 0 0 .5px var(--rim), var(--shadow); touch-action: pan-y; cursor: pointer; background: var(--float); transition: background-color .14s; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .cells { position: absolute; inset: 0; display: flex; gap: 1.5px; pointer-events: none; }
-.cell.all { flex: 0 0 46px; container-type: normal; color: var(--ink); background: var(--float); font: 600 13px/1 var(--sans); transition: background-color .6s, color .6s; }
+.cell.all { flex: 0 0 46px; container-type: normal; color: var(--ink); background: var(--float); font: 600 13px/1 var(--sans); transition: background-color .14s, color .14s; }
 .cell { container-type: inline-size; flex: var(--w) 1 0; min-width: min(23px, calc((100% - 48px) / var(--n) - 1.5px)); display: grid; place-items: center; color: #101821; font-size: 19px; font-style: normal; }
 .cell.dark { color: #fff; }
 .cell svg { width: 17px; height: 17px; }
@@ -84,32 +92,32 @@ html, body { height: 100%; overflow: hidden; }
 
 /* 卡片 */
 .deck { display: flex; align-items: stretch; gap: 10px; overflow: auto hidden; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; padding-inline: var(--side); scroll-padding-inline: var(--side); scrollbar-width: none; }
-.slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding-bottom: var(--bottom); border-radius: 22px 22px 0 0; overflow: hidden; background: var(--card); box-shadow: 0 1px 2px rgba(8, 14, 26, .12); transition: background-color .6s; }
-.hero { position: relative; height: var(--hero); overflow: hidden; color: #fff; cursor: pointer; }
-.hero img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.hero::after { content: ''; position: absolute; inset: 18% 0 0; background: linear-gradient(transparent, rgba(6, 10, 18, .3) 35%, rgba(6, 10, 18, .82)); }
+.slide { flex: 0 0 100%; scroll-snap-align: start; scroll-snap-stop: always; padding-bottom: var(--bottom); border-radius: 22px 22px 0 0; overflow: hidden; background: var(--card); color: var(--ink); box-shadow: 0 1px 2px rgba(8, 14, 26, .12); }
+/* 头图压成一条：照片在右，左边压成纯色放字，把高度让给地图 */
+.hero { position: relative; height: var(--hero); overflow: hidden; color: #fff; background: var(--deep); cursor: pointer; }
+.hero img { position: absolute; left: 28%; width: 72%; height: 100%; object-fit: cover; object-position: var(--focus, 50% 50%); transform: scale(var(--zoom, 1)); transform-origin: var(--focus, 50% 50%); }
+.hero::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, var(--deep) 28%, color-mix(in srgb, var(--deep) 86%, transparent) 46%, color-mix(in srgb, var(--deep) 50%, transparent) 70%, color-mix(in srgb, var(--deep) 10%, transparent) 90%, transparent); }
 .ref { position: absolute; z-index: 1; padding: 2px 7px; border-radius: 99px; background: rgba(6, 10, 18, .5); color: #fff; font-size: 11px; line-height: 1.5; }
 .hero .ref { top: 12px; right: 12px; }
 .option .pic { position: relative; }
 .option .pic .ref { left: 50%; bottom: 4px; transform: translateX(-50%); padding: 0 5px; font-size: 10px; white-space: nowrap; }
-.cap { position: absolute; z-index: 1; left: 18px; right: 78px; bottom: 14px; text-shadow: 0 1px 3px rgba(6, 10, 18, .45); }
-.when { display: flex; align-items: baseline; gap: 5px; font-size: 36px; line-height: 1; white-space: nowrap; }
-.when i { font-style: normal; font-size: 24px; opacity: .85; }
-.when b { margin-left: 7px; font: 500 14px/1 var(--sans); opacity: .92; }
-.cap h2 { margin-top: 5px; font-size: 20px; font-weight: 600; line-height: 1.25; letter-spacing: .01em; }
-.how { display: flex; align-items: center; gap: 5px; margin-top: 5px; font-size: 15px; line-height: 1.3; }
+.cap { position: absolute; z-index: 1; inset: 0 16px 0 18px; display: flex; flex-direction: column; justify-content: center; text-shadow: 0 1px 3px rgba(6, 10, 18, .45); }
+.when { display: flex; align-items: baseline; gap: 5px; font-size: 32px; line-height: 1; white-space: nowrap; }
+.when i { font-style: normal; font-size: 21px; opacity: .85; }
+.when b { margin-left: 6px; font: 500 14px/1 var(--sans); opacity: .95; }
+.cap h2 { margin: 5px 58px 0 0; font-size: 20px; font-weight: 600; line-height: 1.22; letter-spacing: .01em; }
+.how { display: flex; align-items: center; gap: 5px; margin-top: 3px; font-size: 15px; line-height: 1.25; }
 .how svg { width: 17px; height: 17px; color: #9fd0ff; }
 .how.in svg { color: #ffcb7a; }
 .how .num { font-size: 18px; }
-.cover .cap { right: 18px; }
-.cover .cap h1 { font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: .02em; }
-.cover .cap p { display: flex; align-items: center; gap: 14px; margin-top: 7px; font-size: 19px; }
+.cover .cap h1 { font-size: 30px; font-weight: 600; line-height: 1.15; letter-spacing: .02em; }
+.cover .cap p { display: flex; align-items: center; gap: 14px; margin-top: 6px; font-size: 19px; }
 .cover .cap span { display: inline-flex; align-items: center; gap: 4px; }
 .cover .cap svg { width: 17px; height: 17px; }
-.go { position: absolute; z-index: 2; right: 14px; bottom: 14px; display: flex; align-items: center; justify-content: center; gap: 5px; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: #101821; font-size: 20px; line-height: 1; }
+.go { position: absolute; z-index: 2; right: 12px; bottom: 12px; display: flex; align-items: center; justify-content: center; gap: 5px; width: 46px; height: 46px; border-radius: 50%; background: #fff; color: #101821; font-size: 20px; line-height: 1; }
 .go svg { width: 19px; height: 19px; fill: currentColor; stroke-width: 1.5; }
 .go, .row, .pack button, .todo { transition: transform .16s var(--ease-out); }
-.back { transition: transform .16s var(--ease-out), opacity .2s, background-color .6s, color .6s; }
+.back { transition: transform .16s var(--ease-out), opacity .2s, background-color .14s, color .14s; }
 :is(.go, .row, .pack button, .back):active { transform: scale(.97); }
 
 /* 上拉才看到的内容 */
@@ -149,9 +157,10 @@ html, body { height: 100%; overflow: hidden; }
 .row .dot.dark { color: #fff; }
 .row .dot svg { width: 16px; height: 16px; }
 .row small { font-size: 13px; color: var(--ink-2); white-space: nowrap; }
-@media (max-width: 374px) { /* 小屏：停留时长单独一行 */
-  .when { flex-wrap: wrap; }
-  .when b { flex-basis: 100%; margin: 3px 0 0; }
+@media (max-width: 385px) { .row { font-size: 15px; column-gap: 8px; } .row small { font-size: 12px; } }
+@media (max-width: 374px) { /* 小屏：时间小一号，清单里停留时长放到名字下面 */
+  .when { font-size: 28px; } .when b { font-size: 13px; }
+  .hero .ref { inset: auto 66px 12px auto; }
   .row { grid-template-columns: 44px 30px 1fr; padding: 3px 0; line-height: 1.3; }
   .row small { grid-column: 3; }
   .row > :is(.num, .dot) { grid-row: span 2; }
@@ -187,16 +196,25 @@ html, body { height: 100%; overflow: hidden; }
 
 /* 桌面和手机横屏：同一套卡片靠左，地图在右。条件和 trip.js 的 wide 一致 */
 @media (min-width: 860px), (orientation: landscape) and (max-height: 520px) {
-  :root { --hero: clamp(170px, 34vh, 280px); --side: 24px; }
+  :root { --side: 24px; }
   .sheet { right: auto; width: clamp(320px, 46vw, 440px); padding-left: env(safe-area-inset-left); }
   .sheet.live { scroll-snap-type: none; }
+  .row { font-size: 15px; column-gap: 8px; } .row small { font-size: 12px; }
   .deep .more { opacity: 1; pointer-events: auto; }
   .gap { height: 72px; }
-  .credit { left: auto; right: 12px; bottom: 10px; }
-  .body::before { display: none; }
+  .credit { position: fixed; inset: auto 12px 10px auto; }
+  .shade { display: none; }
   .deck { gap: 48px; align-items: flex-start; }
   .slide { border-radius: 22px; padding-bottom: 0; }
 }
+@media (min-width: 860px) and (min-height: 521px) { /* 桌面地方大，头图照样铺满 */
+  .row { font-size: 16px; column-gap: 10px; } .row small { font-size: 13px; }
+  :root { --hero: clamp(170px, 34vh, 280px); }
+  .hero img { left: 0; width: 100%; transform: none; }
+  .hero::after { inset: 18% 0 0; background: linear-gradient(transparent, rgba(6, 10, 18, .3) 35%, rgba(6, 10, 18, .82)); }
+  .cap { justify-content: flex-end; padding-bottom: 14px; }
+}
+@media (display-mode: standalone) { #map::after { content: ''; position: absolute; z-index: 3; inset: 0 0 auto; height: calc(env(safe-area-inset-top) * 1.25); background: linear-gradient(rgba(6, 10, 18, .42), transparent); pointer-events: none; } } /* 主屏幕打开时，状态栏是白字，垫一层暗 */
 @media (prefers-reduced-motion: reduce) {
   .swap, .drop > span, .todo > svg.drawn { animation: none; }
   .pin, .face, .sight, .pack button::before { transition-property: opacity, color, background-color; }
@@ -211,13 +229,13 @@ html, body { height: 100%; overflow: hidden; }
   #map, .more, .away, .actions, .toast, .back, .bar, .gap, .go, .viewer, .pack output { display: none !important; }
   .sheet { position: static; width: auto; overflow: visible; }
   .shelf { height: auto !important; overflow: visible; }
-  .body::before { display: none; }
+  .shade, .credit { display: none; }
   .deck { display: block; overflow: visible; padding: 0; }
   .slide { display: grid; grid-template-columns: 46mm 1fr; column-gap: 7mm; box-shadow: none; border-radius: 0; padding: 3mm 0; border-bottom: 1px solid var(--line); break-inside: avoid; overflow: visible; translate: none !important; }
   .hero { height: auto; background: none !important; color: #000; overflow: visible; }
   .hero::after { display: none; }
-  .slide .hero img { width: 46mm; height: 25mm; margin: 0; border-radius: 2mm; animation: none; }
-  .cap { position: static; padding-top: 2mm; }
+  .slide .hero img { position: static; transform: none; width: 46mm; height: 25mm; margin: 0; border-radius: 2mm; animation: none; }
+  .cap { position: static; display: block; padding-top: 2mm; text-shadow: none; } .cap h2 { margin-right: 0; }
   .fold { grid-template-rows: 1fr; opacity: 1; } .fold > div { visibility: visible; } .option .brief { display: none; }
   .when { font-size: 20px; } .when i { font-size: 16px; } .when b { font-size: 11px; } .cap h2 { font-size: 15px; } .how { font-size: 12px; } .how .num { font-size: 14px; } .how svg { color: #444 !important; }
   .cover .cap h1 { font-size: 24px; } .cover .cap p { gap: 9px; font-size: 16px; white-space: nowrap; } .cover .day { display: none; }

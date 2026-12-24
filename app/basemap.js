@@ -3,13 +3,14 @@
 // 标注用中文名，补上地铁站、公园和商场，去掉道路编号牌；标注给我们自己的点和路线让位；按天色换一套颜色。
 
 const STYLE = 'https://tiles.openfreemap.org/styles/positron';
-export const CREDIT = 'OpenFreeMap © OpenMapTiles © OpenStreetMap';
+/** 底图署名。这两个必须写，OpenStreetMap 还要能点过去看数据许可；OpenFreeMap 不要求，写在 README 里。 */
+export const CREDITS = [['© OpenMapTiles', 'https://www.openmaptiles.org/'], ['© OpenStreetMap', 'https://www.openstreetmap.org/copyright']];
 
 /** @typedef {Record<'bg'|'water'|'park'|'wood'|'res'|'building'|'edge'|'path'|'minor'|'casing'|'major'|'rail'|'text'|'soft'|'halo', string>} Tone */
 /** 四档天色。白天是 positron 原来的颜色；入夜后路是一条柔和的亮带，不描边。 @type {Record<string, Tone>} */
 export const TONES = {
   day: { bg: '#f2f3f0', water: '#c6d3d8', park: '#e3eadf', wood: '#dde4da', res: '#eaeae6', building: '#e8e9e4', edge: '#dbdbd8', path: '#e6e6e4', minor: '#ffffff', casing: '#d9dad7', major: '#ffffff', rail: '#d9d9d9', text: '#5f656b', soft: '#8a9096', halo: '#f7f8f6' },
-  gold: { bg: '#f4ede3', water: '#c8cfcc', park: '#e5e6d4', wood: '#dfe0cd', res: '#ece4d8', building: '#ebe1d3', edge: '#dfd2c0', path: '#eadfce', minor: '#fffdf9', casing: '#dfd3c1', major: '#fffdf9', rail: '#dccfbd', text: '#6f5f4d', soft: '#96846f', halo: '#f8f3eb' },
+  gold: { bg: '#f5e8d3', water: '#c6ccc0', park: '#e5e2c4', wood: '#dfdcbd', res: '#eedfc6', building: '#eddabc', edge: '#e0caa7', path: '#ead9bd', minor: '#fffaf0', casing: '#e0cba9', major: '#fffaf0', rail: '#dcc6a3', text: '#6a5439', soft: '#8a7250', halo: '#faf1e2' },
   dusk: { bg: '#35415f', water: '#2a3551', park: '#364a62', wood: '#34475e', res: '#37435f', building: '#3e4b6c', edge: '#3e4b6c', path: '#44527a', minor: '#4d5b82', casing: '#35415f', major: '#63739f', rail: '#4a5678', text: '#d5def5', soft: '#a3b1d6', halo: '#2f3a57' },
   night: { bg: '#171d2b', water: '#0f1420', park: '#1a2530', wood: '#19232d', res: '#181e2d', building: '#1f2638', edge: '#1f2638', path: '#252d42', minor: '#2b354d', casing: '#171d2b', major: '#3c4866', rail: '#2a334a', text: '#b9c4dc', soft: '#8190b0', halo: '#131826' },
 };
@@ -41,7 +42,7 @@ export async function vectorStyle(tone, { cn, names, clear }) {
   const name = fixed.length ? ['match', said, ...fixed, said] : said;
   delete style.sources.ne2_shaded;
   style.layers = style.layers.filter((/** @type {any} */ l) => l.source !== 'ne2_shaded' && !/shield|oneway/.test(l.id));
-  style.transition = { duration: 600, delay: 0 }; // 换色时整张图一起渐变
+  style.transition = { duration: 0, delay: 0 }; // 换色一步到位，过渡交给 sweep.js
   for (const l of style.layers) {
     if (l.type !== 'symbol') continue;
     if (l.layout?.['text-field']) l.layout['text-field'] = name;
@@ -69,7 +70,7 @@ export async function vectorStyle(tone, { cn, names, clear }) {
 
 /** 连不上 OpenFreeMap 时的备用：高德的图片瓦片，坐标要跟着偏移。 */
 export const RASTER = {
-  version: 8, transition: { duration: 600, delay: 0 },
+  version: 8, transition: { duration: 0, delay: 0 },
   sources: { amap: { type: 'raster', tileSize: 256, maxzoom: 18, attribution: '© 高德地图', tiles: [1, 2, 3, 4].map((n) => `https://webrd0${n}.is.autonavi.com/appmaptile?lang=zh_cn&size=1&scl=2&style=8&ltype=3&x={x}&y={y}&z={z}`) } },
   layers: [{ id: 'background', type: 'background', paint: { 'background-color': '#eeeeee' } }, { id: 'raster', type: 'raster', source: 'amap', paint: { 'raster-saturation': -1 } }],
 };

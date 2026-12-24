@@ -5,6 +5,7 @@ import { dates, dist, h, num, shortDate, stay } from './dom.js';
 import { icon } from './icons.js';
 import { createMap, snapshot } from './map.js';
 import { altitude, light, sky, skyGradient, sunset } from './sun.js';
+import { curtain } from './sweep.js';
 
 /** @typedef {import('./data.js').Stop} Stop */
 /** @typedef {import('./data.js').Place} Place */
@@ -44,6 +45,9 @@ function start(trip) {
   const sheet = $('#sheet'), body = $('.body'), gap = $('.gap'), shelf = $('#shelf'), deck = $('#deck'), ribbon = $('#ribbon');
   const wide = matchMedia('(min-width: 860px), (orientation: landscape) and (max-height: 520px)');
 
+  /** 每张卡片是什么天色：封面算白天，站点看停留到一半时太阳多高。 */
+  const tones = ['day', ...stops.map((s) => light(altitude(mid(s), s.at)))];
+
   // ── 勾选只存在本机 ──
   const store = `trip:${trip.id}`;
   /** @type {Set<string>} */
@@ -70,8 +74,8 @@ function start(trip) {
   };
   /** @param {Place} p @param {import('./data.js').Leg | null} [leg] */
   const go = (p, leg) => h('a', { class: 'go', href: navLink(trip, p, leg === undefined ? 'car' : leg?.mode), target: '_blank', rel: 'noopener', title: '导航', 'aria-label': `导航到${p.name}` }, icon('go'));
-  /** @param {{photo?: string, alt: string}} p */
-  const photo = (p) => p.photo && h('img', { src: p.photo, alt: p.alt, loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (/** @type {Event} */ e) => /** @type {Element} */ (e.target).remove() });
+  /** @param {{photo?: string, focus?: number[], alt: string}} p */
+  const photo = (p) => p.photo && h('img', { src: p.photo, alt: p.alt, style: p.focus?.length ? `--focus:${p.focus[0]}% ${p.focus[1]}%;--zoom:${p.focus[2] ?? 1}` : false, loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (/** @type {Event} */ e) => /** @type {Element} */ (e.target).remove() });
 
   /** 不是实地拍的照片要说一声。 @param {Place} p */
   const mark = (p) => p.ref && p.photo && h('span', { class: 'ref' }, '参考图');
@@ -89,6 +93,14 @@ function start(trip) {
       map.option(s.i, yes ? k : -1);
       jumped = true;
       wake();
+      // 详情在屏幕外的话往上带一段，地图还要看得到那家店，所以最多带 100。等展开完、高度不再变了再滚，不然会被打断
+      const bring = (/** @type {number} */ tall) => setTimeout(() => {
+        if (!el.classList.contains('open') || held) return;
+        if (el.offsetHeight !== tall) return bring(el.offsetHeight);
+        const over = el.getBoundingClientRect().bottom - sheet.clientHeight + 14;
+        if (over > 0) sheet.scrollTo({ top: sheet.scrollTop + Math.min(over, 100), behavior: glide() });
+      }, 100);
+      if (yes) bring(-1);
     });
     return el;
   };
@@ -103,8 +115,8 @@ function start(trip) {
   const way = (l) => [icon(l.mode), l.min > 0 && [num(l.min), ' 分'], l.min > 0 && l.m > 0 && ' · ', l.m > 0 && num(dist(l.m))];
 
   /** @param {Stop} s */
-  const stopCard = (s) => h('li', { class: 'slide' },
-    h('div', { class: 'hero', style: `background:${skyGradient(s.t0, s.t1, s.at, '180deg')}` }, photo(s), mark(s),
+  const stopCard = (s) => h('li', { class: 'slide', 'data-light': tones[s.i + 1] },
+    h('div', { class: 'hero' }, photo(s), mark(s),
       h('div', { class: 'cap' },
         h('p', { class: 'when' }, h('time', { class: 'num' }, s.start), s.end && [h('i', {}, '–'), h('time', { class: 'num' }, s.end)], s.end && h('b', {}, stay(s))),
         h('h2', {}, s.name), s.leg && h('p', { class: `how ${s.leg.indoor ? 'in' : ''}` }, way(s.leg))),
@@ -137,10 +149,10 @@ function start(trip) {
   const coverCard = () => {
     const down = trip.days.length === 1 && sunset(trip.days[0].midnight, stops[0].at);
     const hhmm = (/** @type {number} */ t) => { const m = Math.round((t - trip.days[0].midnight) / 6e4); return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, '0')}`; };
-    const label = h('output', {}), img = trip.cover && photo({ photo: trip.cover, alt: trip.title });
+    const label = h('output', {}), img = trip.cover && photo({ photo: trip.cover, focus: trip.focus, alt: trip.title });
     img?.style.setProperty('view-transition-name', 'cover');
-    return h('li', { class: 'slide cover' },
-      h('div', { class: 'hero', style: `background:${skyGradient(stops[0].t0, stops[stops.length - 1].t1, stops[0].at, '160deg')}` }, img,
+    return h('li', { class: 'slide cover', 'data-light': tones[0] },
+      h('div', { class: 'hero' }, img,
         h('div', { class: 'cap' }, h('h1', {}, trip.title),
           h('p', {}, num(dates(trip)), trip.meters > 0 && h('span', {}, icon('walk'), num(dist(trip.meters))), down && h('span', { title: '日落' }, icon('sunset'), num(hhmm(down)))))),
       h('div', { class: 'facts' },
@@ -159,10 +171,13 @@ function start(trip) {
   deck.append(...slides);
   slides.slice(0, 3).forEach((s) => s.querySelector('img')?.setAttribute('loading', 'eager'));
 
-  const step = () => slides[1].offsetLeft - slides[0].offsetLeft;
+  /** 一张卡占多宽，带小数。 */
+  const step = () => slides[1].getBoundingClientRect().left - slides[0].getBoundingClientRect().left;
   const peek = () => sheet.clientHeight - gap.offsetHeight;
   const lifted = () => !wide.matches && sheet.scrollTop > 40;
-  const openTop = () => gap.offsetHeight - parseFloat(getComputedStyle(body).scrollMarginTop);
+  /** 拉起后，地图留多高；再往上推，天光轴最多到离顶多远。 */
+  const strip = () => parseFloat(getComputedStyle(body).scrollMarginTop), rim = () => parseFloat(getComputedStyle(/** @type {HTMLElement} */ (ribbon.parentElement)).paddingTop);
+  const openTop = () => gap.offsetHeight - strip();
   const lower = () => { if (!wide.matches) sheet.scrollTo({ top: 0, behavior: glide() }); };
   const lift = () => sheet.scrollTo({ top: openTop(), behavior: glide() });
   const base = () => (wide.matches ? 0 : openTop());
@@ -170,49 +185,72 @@ function start(trip) {
   const reach = (n) => {
     const card = slides[n], tall = [...card.children].reduce((a, x) => a + /** @type {HTMLElement} */ (x).offsetHeight, 0) + parseFloat(getComputedStyle(card).paddingBottom);
     if (wide.matches) return tall + 28;
-    const room = peek() + openTop() - shelf.offsetTop, over = tall - room;
-    return room + (over > 0 ? Math.max(over, 84) : 0); // 只多出一点的补到 84：天光轴滚得到顶，地图才不会被切剩半截
+    const room = peek() + openTop() - shelf.offsetTop, over = tall - room, full = strip() - rim();
+    return room + (over > full - 52 ? Math.max(over, full) : Math.max(0, over)); // 别停在正好压着两个按钮的位置，索性让天光轴到顶
   };
   /** @param {number} px */
   const fit = (px) => { if (shelf.style.height !== `${px}px`) shelf.style.height = `${px}px`; };
-  let seat = 0, raised = 0; // seat：停稳时坐着的那张卡
-  /** 往下看过之后横滑：隔壁的卡垫高同样多，滑进来时头图正好对着眼睛。只在横滑时垫，坐下就撤。 @param {number} px */
+  let seat = 0, home = 0, raised = 0, off = false, seen = 0; // seat：现在坐着的那张卡；home：上次真正停稳的那张；off：离开座位了；seen：上一帧抽屉滚到哪
+  /** 往下看过之后横滑：隔壁的卡垫高同样多，滑进来时头图正好对着眼睛。离开座位那一刻垫一次，途中不再变，坐下就撤。 @param {number} px */
   const level = (px) => {
     if (px === raised) return;
     raised = px;
     slides.forEach((s, n) => { s.style.translate = px && n !== seat ? `0 ${px}px` : ''; });
   };
-  /** 坐下：垫高的部分和滚动的部分在同一帧里抵掉，看不出跳；天光轴自己滑回原位。 */
+  /** 坐下：垫高多少就往回滚多少，在同一帧里抵掉，看不出跳；途中又往上推的部分留着。天光轴自己滑回原位。 */
   const land = () => {
     const bar = /** @type {HTMLElement} */ (ribbon.parentElement), was = bar.getBoundingClientRect().top;
     if (cur + 1 !== seat) {
       seat = cur + 1;
-      if (sheet.scrollTop > base()) sheet.scrollTop = base();
+      if (raised) sheet.scrollTop -= raised;
     }
     level(0);
     fit(reach(seat));
     const gone = was - bar.getBoundingClientRect().top;
     if (Math.abs(gone) > 2 && !still.matches) bar.animate([{ transform: `translateY(${gone}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' });
   };
-  /** 换天色：页面、地图、浏览器顶栏。 */
+  /** 整页换天色：天光轴、菜单、浏览器顶栏。卡片本来就是自己的颜色，地图边滑边刷，都不用管。 */
   const dress = () => {
-    const s = stops[cur], tone = s ? light(altitude(mid(s), s.at)) : 'day';
+    const tone = tones[cur + 1];
     if (root.dataset.light !== tone) root.dataset.light = tone;
-    map.light(tone);
-    $('meta[name=theme-color]').setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+    $('meta[name=theme-color]').setAttribute('content', getComputedStyle(root).getPropertyValue('--ground').trim());
   };
-  /** 坐稳：收起别的卡里点开的备选，换天色，改网址。滑动途中不做这些重活。 */
+  /** 停下来了，但没停在整站或整档上：自己补到位。iPhone 上点一下、或者别的打断，都会让系统的吸附停在半路。 */
+  let tries = 0;
+  const nudge = () => {
+    const q = deck.scrollLeft / step(), way = Math.sign(q - home), to = clamp(Math.round(q + way * 0.3), 0, slides.length - 1); // 朝滑的方向，过两成就算换
+    const extra = to === seat ? 0 : raised, top = sheet.scrollTop - extra, high = base(), half = !wide.matches && top > 2 && top < high - 2; // 垫高的部分坐下时会退掉，先不算
+    if (drag?.live) return false; // 鼠标还拖着天光轴
+    if ((Math.abs(q - to) < 0.01 && !half) || tries > 4) { tries = 0; deck.style.scrollSnapType = ''; return false; } // 拖天光轴时关掉的系统吸附，到位了才打开，不然会硬跳过去
+    tries++;
+    const behavior = tries > 2 ? 'instant' : glide();
+    if (Math.abs(q - to) >= 0.01) deck.scrollTo({ left: to * step(), behavior });
+    if (half) sheet.scrollTo({ top: (top > high / 2 ? high : 0) + extra, behavior });
+    rest = setTimeout(check, 420);
+    return true;
+  };
+  /** 坐稳：收起别的卡里点开的备选，换天色，改网址。改布局的事都在这时做；滑动途中一动布局，iPhone 就会断掉吸附，停在半路。 */
   const sit = () => {
     clearTimeout(rest);
+    if (nudge()) return;
     land();
+    home = seat;
     slides.forEach((_, n) => { if (n !== seat && closeOptions(n)) map.option(n - 1, -1); });
     dress();
     const hash = stops[cur] ? `#${cur + 1}` : '';
     if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
     wake();
   };
-  /** 140 毫秒没有动静才算坐稳；手指按着的时候不算。 */
-  const settle = () => { clearTimeout(rest); if (!held) rest = setTimeout(sit, 140); };
+  /** 140 毫秒没有动静才算停下；手指按着的时候不算。 */
+  const settle = () => { clearTimeout(rest); if (!held) rest = setTimeout(check, 140); };
+  /** 手机忙着画地图时也会一时没有动静，卡片其实还在滑。所以再看两帧，位置真没变才坐稳。 */
+  const check = () => {
+    const x = deck.scrollLeft, y = sheet.scrollTop, mine = rest;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (mine !== rest || held) return; // 期间又动了，那边会重新计时
+      if (x === deck.scrollLeft && y === sheet.scrollTop) sit(); else settle();
+    }));
+  };
 
   const map = createMap($('#map'), trip, {
     pick: (i) => goTo(i),
@@ -222,8 +260,25 @@ function start(trip) {
       if (!wide.matches) lift();
     },
     empty: () => (lifted() ? lower() : goTo(-1)),
-    inset: () => (wide.matches ? { top: 44, bottom: 0, left: sheet.offsetWidth, strip: 0 } : { top: 44, bottom: peek(), left: 0, strip: gap.offsetHeight - openTop() - 48 }),
+    inset: (high) => (wide.matches ? { top: 44, bottom: 0, left: sheet.offsetWidth } : high ? { top: rim() + 6, bottom: sheet.clientHeight - strip() + 8, left: 0 } : { top: 44, bottom: peek() + 8, left: 0 }),
+    credit: (names) => $('#credit').replaceChildren(...names.flatMap(([text, url], i) => [i ? ' ' : '', url ? h('a', { href: url, target: '_blank', rel: 'noopener' }, text) : text])),
+    tone: (i) => tones[i],
+    sweep: (tone, s) => {
+      const node = shade.hold.firstElementChild ?? shade.hold.appendChild(h('i'));
+      if (s && node.dataset.light !== s.to) node.dataset.light = s.to;
+      shade.draw(s?.e ?? 0, s?.side ?? 0, sheet.offsetWidth);
+      // 天色刷过谁，谁就换
+      for (const { el, x } of [...floats, bar, { el: $('#shade'), x: NaN }]) { const t = s && (s.side > 0 ? x > s.e : x < s.e) ? s.to : tone; if (el.dataset.light !== t) el.dataset.light = t; }
+      $('#credit').classList.toggle('gone', !!s);
+    },
   });
+  const shade = curtain();
+  $('#shade').append(shade.out);
+  /** 浮在地图上的东西，天色刷到它们各自的中点就换。 */
+  const floats = [$('.back'), $('#credit'), $('#more')].map((el) => ({ el, x: 0 }));
+  const bar = { el: /** @type {HTMLElement} */ (ribbon.parentElement), x: 0 }; // 天光轴看「总览」那一格
+  const place = () => { for (const f of floats) { const r = f.el.getBoundingClientRect(); f.x = r.x + r.width / 2; } bar.x = ribbon.getBoundingClientRect().x + 23; };
+  place();
 
   const wake = () => { raf ||= requestAnimationFrame(frame); };
   function frame(/** @type {number} */ now) {
@@ -235,9 +290,13 @@ function start(trip) {
     p = jumped || Math.abs(want - p) < 0.0015 ? want : p + (want - p) * (1 - Math.exp(-dt / 45));
     const i = Math.round(want) - 1, k = wide.matches ? 0 : clamp(sheet.scrollTop / Math.max(1, openTop()), 0, 1);
     if (i !== cur) arrive(i);
-    if (Math.abs(want - seat) > 0.001) level(Math.max(0, sheet.scrollTop - base()));
-    document.body.classList.toggle('up', k > 0.15);
-    document.body.classList.toggle('deep', sheet.scrollTop > (wide.matches ? 40 : openTop() + 24));
+    const top = sheet.scrollTop, away = Math.abs(want - seat) > 0.01; // 一格宽常带小数，滚动位置却是整数，停稳了也会差一点点
+    if (away && !off) level(Math.max(0, top - base()));
+    // 刚滑到位、还没坐稳，手指就往上推了：马上坐下，不然能推多高还是按上一张卡算的
+    if (held && away && top !== seen && Math.abs(want - cur - 1) < 0.01 && !wide.matches) land();
+    off = Math.abs(want - seat) > 0.01;
+    seen = sheet.scrollTop;
+    document.body.classList.toggle('deep', sheet.scrollTop > (wide.matches ? 40 : openTop() + strip() - rim() - 52)); // 天光轴快碰到两个按钮了
     paintLens();
     // 关掉 fly-to 时，地图等卡片坐稳了再换，中途不动
     const busy = config.fly ? map.follow(p, k, now, jumped) : map.follow(seat, Math.round(k), now, jumped);
@@ -251,8 +310,7 @@ function start(trip) {
     cur = i;
     map.mark(i);
     drawRibbon(stops[i]);
-    if (first) { seat = i + 1; dress(); }
-    fit(Math.max(reach(seat), reach(i + 1))); // 新卡更长的话先放长，一滑到就能往上推
+    if (first) { home = seat = i + 1; dress(); }
     settle();
   }
 
@@ -263,6 +321,7 @@ function start(trip) {
     if (!snap && Math.abs(i - cur) === 1 && !still.matches) return deck.scrollTo({ left, behavior: 'smooth' });
     jumped = true;
     if (i !== cur || Math.abs(deck.scrollLeft - left) >= 1) {
+      level(Math.max(0, sheet.scrollTop - base()));
       deck.scrollTo({ left, behavior: 'instant' });
       const card = slides[i + 1];
       card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
@@ -318,7 +377,6 @@ function start(trip) {
     if (b.i - a.i > 1) return (x < (a.c + b.c) / 2 ? a : b).i + 1; // 总览和第二天之间隔着别的天，不从中间扫过
     return a.i + 1 + ((x - a.c) / (b.c - a.c)) * (b.i - a.i);
   };
-  let snapBack = 0;
   ribbon.addEventListener('pointerdown', (e) => { if (e.isPrimary) drag = { x: e.clientX, live: false, far: false }; });
   ribbon.addEventListener('pointermove', (e) => {
     if (!drag || !e.isPrimary) return;
@@ -328,7 +386,6 @@ function start(trip) {
       drag.far = true;
       if (!day) return; // 多天的封面上一格是一天，只能点
       drag.live = true;
-      clearTimeout(snapBack);
       ribbon.setPointerCapture(e.pointerId);
       deck.style.scrollSnapType = 'none';
     }
@@ -341,7 +398,7 @@ function start(trip) {
     if (!drag || !e.isPrimary) return;
     if (drag.live) {
       deck.scrollTo({ left: Math.round(deck.scrollLeft / step()) * step(), behavior: glide() });
-      snapBack = setTimeout(() => { deck.style.scrollSnapType = ''; }, 420);
+      settle();
     } else if (e.type === 'pointerup' && !drag.far) {
       const x = e.clientX - ribbon.getBoundingClientRect().left;
       goTo((cells.find((c) => x < c.r + 1) ?? cells[cells.length - 1]).i);
@@ -355,11 +412,12 @@ function start(trip) {
   deck.addEventListener('scroll', () => { settle(); wake(); }, { passive: true });
   for (const type of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(type, (e) => {
     held = /** @type {TouchEvent} */ (e).touches.length > 0;
-    // 刚滑过来、还没坐稳就又按下：先坐下，不然接着往上推的这一下会被收回去
-    if (type === 'touchstart' && cur + 1 !== seat) land();
+    // 上一张往下看过，刚滑到位、还没坐稳就又按下：趁手指还没推，先坐下。还在半路上就不动布局
+    const q = deck.scrollLeft / step();
+    if (type === 'touchstart' && raised && cur + 1 !== seat && Math.abs(q - Math.round(q)) < 0.01) land();
     settle();
   }, { passive: true, capture: true });
-  sheet.addEventListener('scroll', wake, { passive: true });
+  sheet.addEventListener('scroll', () => { settle(); wake(); }, { passive: true });
 
   // ── 右上角菜单：分享、长截图、PDF ──
   const more = $('#more'), actions = $('#actions'), away = $('#away'), toast = $('#toast');
@@ -486,6 +544,7 @@ function start(trip) {
     fit(reach(seat));
     deck.scrollTo({ left: Math.max(0, cur + 1) * step(), behavior: 'instant' });
     map.resize();
+    place();
     wake();
   });
   for (const el of [sheet, $('#map')]) room.observe(el);

@@ -4,10 +4,10 @@
 /** @typedef {{icon: string, text: string | string[], todo?: boolean}} Note */
 /** @typedef {{mode: string, m: number, min: number, indoor: boolean, via: string, path: number[][], real: boolean}} Leg */
 /** @typedef {{name: string, at: number[]}} Look */
-/** @typedef {{key: string, name: string, icon: string, at: number[], gid?: string, photo?: string, alt: string, ref: boolean, brief: Note[], notes: Note[]}} Place */
+/** @typedef {{key: string, name: string, icon: string, at: number[], gid?: string, photo?: string, focus: number[], alt: string, ref: boolean, brief: Note[], notes: Note[]}} Place */
 /** @typedef {Place & {i: number, day: Day, start: string, end: string, t0: number, t1: number, leg: Leg | null, look: Look[], options: Place[]}} Stop */
 /** @typedef {{date: string, midnight: number, stops: Stop[]}} Day */
-/** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, notes: Note[], pack: {icon: string, name: string}[], world: boolean, names: Record<string, string>, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
+/** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, focus: number[], notes: Note[], pack: {icon: string, name: string}[], world: boolean, names: Record<string, string>, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
 
 /** @param {string} hhmm */
 const minutes = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -44,7 +44,7 @@ export async function loadTrip(id) {
   /** @returns {Place} */
   const place = (/** @type {any} */ p, /** @type {string} */ key) => ({
     key, name: p.name, icon: p.icon ?? 'pin', at: [...p.at], gid: p.gid,
-    photo: file(p.photo), alt: p.alt ?? p.name, ref: !!p.ref, brief: p.brief ?? [], notes: p.notes ?? [],
+    photo: file(p.photo), focus: p.focus ?? [], alt: p.alt ?? p.name, ref: !!p.ref, brief: p.brief ?? [], notes: p.notes ?? [],
   });
 
   /** @type {Stop[]} */
@@ -81,7 +81,7 @@ export async function loadTrip(id) {
   if (!stops.length) throw new Error(`${id} 一站都没有`);
   const walks = stops.flatMap((s) => (s.leg?.mode === 'walk' ? [s.leg] : []));
   return {
-    id, raw, world, days, stops, title: raw.title, city: raw.city ?? '', cover: file(raw.cover),
+    id, raw, world, days, stops, title: raw.title, city: raw.city ?? '', cover: file(raw.cover), focus: raw.focus ?? [],
     notes: raw.notes ?? [], pack: raw.pack ?? [], names: raw.names ?? {}, nav: raw.nav ?? (world ? 'google' : 'amap'),
     meters: walks.reduce((a, l) => a + l.m, 0), minutes: walks.reduce((a, l) => a + l.min, 0),
   };
