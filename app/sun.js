@@ -18,7 +18,8 @@ export function altitude(ms, [lat, lng]) {
 export function sunset(midnight, at) {
   for (let m = 12 * 60; m < 24 * 60; m++) {
     const t = midnight + m * 6e4;
-    if (altitude(t, at) > -0.833 && altitude(t + 6e4, at) <= -0.833) return t + 6e4;
+    const now = altitude(t, at) + 0.833, next = altitude(t + 6e4, at) + 0.833;
+    if (now > 0 && next <= 0) return t + (6e4 * now) / (now - next);
   }
   return null;
 }

@@ -4,10 +4,10 @@
 /** @typedef {{icon: string, text: string | string[], todo?: boolean}} Note */
 /** @typedef {{mode: string, m: number, min: number, indoor: boolean, via: string, path: number[][], real: boolean}} Leg */
 /** @typedef {{name: string, at: number[]}} Look */
-/** @typedef {{key: string, name: string, icon: string, at: number[], raw: number[], gid?: string, photo?: string, alt: string, ref: boolean, brief: Note[], notes: Note[]}} Place */
+/** @typedef {{key: string, name: string, icon: string, at: number[], gid?: string, photo?: string, alt: string, ref: boolean, brief: Note[], notes: Note[]}} Place */
 /** @typedef {Place & {i: number, day: Day, start: string, end: string, t0: number, t1: number, leg: Leg | null, look: Look[], options: Place[]}} Stop */
 /** @typedef {{date: string, midnight: number, stops: Stop[]}} Day */
-/** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, notes: Note[], pack: {icon: string, name: string}[], world: boolean, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
+/** @typedef {{id: string, raw: any, title: string, city: string, cover?: string, notes: Note[], pack: {icon: string, name: string}[], world: boolean, names: Record<string, string>, nav: string, days: Day[], stops: Stop[], meters: number, minutes: number}} Trip */
 
 /** @param {string} hhmm */
 const minutes = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -21,15 +21,16 @@ export async function get(url) {
 
 // 从首页点进来时，数据随手带过来：第一帧就有封面，照片才能接着动。只用一次。
 const HAND = 'handoff';
-/** @param {string} id @param {any} raw */
-export function handOver(id, raw) { try { sessionStorage.setItem(HAND, JSON.stringify({ id, raw })); } catch { /* 存不下就正常加载 */ } }
+/** @param {string} id @param {any} raw @param {number} at 首页读到它的时间 */
+export function handOver(id, raw, at) { try { sessionStorage.setItem(HAND, JSON.stringify({ id, raw, at })); } catch { /* 存不下就正常加载 */ } }
 /** @param {string} id */
 function handed(id) {
-  if (typeof sessionStorage === 'undefined') return null;
-  const box = sessionStorage.getItem(HAND);
-  sessionStorage.removeItem(HAND);
-  const got = box ? JSON.parse(box) : null;
-  return got?.id === id ? got.raw : null;
+  try {
+    const box = sessionStorage.getItem(HAND);
+    sessionStorage.removeItem(HAND);
+    const got = box ? JSON.parse(box) : null;
+    return got?.id === id && Date.now() - got.at < 3e5 ? got.raw : null; // 首页开久了，行程可能已经改过
+  } catch { return null; } // 有的浏览器设置会禁用存储，一读就报错
 }
 
 /** @param {string} id @returns {Promise<Trip>} */
@@ -38,12 +39,11 @@ export async function loadTrip(id) {
   const base = `trips/${id}/`;
   const raw = handed(id) ?? await get(`${base}trip.json`);
   const world = raw.region === 'world';
-  const project = world ? (/** @type {number[]} */ p) => p : wgs84ToGcj02;
   const file = (/** @type {string|undefined} */ f) => (f ? base + f : undefined);
 
   /** @returns {Place} */
   const place = (/** @type {any} */ p, /** @type {string} */ key) => ({
-    key, name: p.name, icon: p.icon ?? 'pin', raw: p.at, at: project(p.at), gid: p.gid,
+    key, name: p.name, icon: p.icon ?? 'pin', at: [...p.at], gid: p.gid,
     photo: file(p.photo), alt: p.alt ?? p.name, ref: !!p.ref, brief: p.brief ?? [], notes: p.notes ?? [],
   });
 
@@ -65,12 +65,12 @@ export async function loadTrip(id) {
       /** @type {Stop} */
       const stop = {
         ...place(s, `${k}-${j}`), i: stops.length, day, start, end: end ?? '', t0, t1, leg: null,
-        look: (s.look ?? []).map((/** @type {any} */ l) => ({ name: l.name, at: project(l.at) })),
+        look: (s.look ?? []).map((/** @type {any} */ l) => ({ name: l.name, at: [...l.at] })),
         options: (s.options ?? []).map((/** @type {any} */ o, /** @type {number} */ n) => place(o, `${k}-${j}-${n}`)),
       };
       if (prev && s.leg) {
         const { mode = 'walk', m = 0, min = 0, indoor = false, via = '', path } = s.leg;
-        stop.leg = { mode, m, min, indoor, via, real: !!path, path: soften([prev.at, ...(path ?? []).map(project), stop.at], indoor ? Infinity : 14) };
+        stop.leg = { mode, m, min, indoor, via, real: !!path, path: soften([prev.at, ...(path ?? []), stop.at], indoor ? Infinity : 14) };
       }
       day.stops.push(stop);
       stops.push(stop);
@@ -82,7 +82,7 @@ export async function loadTrip(id) {
   const walks = stops.flatMap((s) => (s.leg?.mode === 'walk' ? [s.leg] : []));
   return {
     id, raw, world, days, stops, title: raw.title, city: raw.city ?? '', cover: file(raw.cover),
-    notes: raw.notes ?? [], pack: raw.pack ?? [], nav: raw.nav ?? (world ? 'google' : 'amap'),
+    notes: raw.notes ?? [], pack: raw.pack ?? [], names: raw.names ?? {}, nav: raw.nav ?? (world ? 'google' : 'amap'),
     meters: walks.reduce((a, l) => a + l.m, 0), minutes: walks.reduce((a, l) => a + l.min, 0),
   };
 }
@@ -97,18 +97,19 @@ export function stopAt(trip, now) {
   return -1;
 }
 
-/** 导航链接。高德用 GCJ-02，Google 有 gid 时按地点 id 定位。 @param {Trip} trip @param {Place} p @param {string} mode */
+/** 导航链接。国内地图都用 GCJ-02；Google 有 gid 时按地点 id 定位。 @param {Trip} trip @param {Place} p @param {string} mode */
 export function navLink(trip, p, mode = 'walk') {
+  const at = trip.world ? p.at : wgs84ToGcj02(p.at);
   if (trip.nav === 'google') {
-    const q = new URLSearchParams({ api: '1', destination: p.at.map((v) => v.toFixed(6)).join(','), travelmode: { car: 'driving', bus: 'transit', train: 'transit', bike: 'bicycling' }[mode] ?? 'walking' });
+    const q = new URLSearchParams({ api: '1', destination: at.map((v) => v.toFixed(6)).join(','), travelmode: { car: 'driving', bus: 'transit', train: 'transit', bike: 'bicycling' }[mode] ?? 'walking' });
     if (p.gid) q.set('destination_place_id', p.gid);
     return `https://www.google.com/maps/dir/?${q}`;
   }
-  const q = new URLSearchParams({ to: `${p.at[1].toFixed(6)},${p.at[0].toFixed(6)},${p.name}`, mode: { car: 'car', bus: 'bus', train: 'bus', bike: 'ride' }[mode] ?? 'walk', coordinate: 'gaode', callnative: '1', src: 'itinerary-book' });
+  const q = new URLSearchParams({ to: `${at[1].toFixed(6)},${at[0].toFixed(6)},${p.name}`, mode: { car: 'car', bus: 'bus', train: 'bus', bike: 'ride' }[mode] ?? 'walk', coordinate: 'gaode', callnative: '1', src: 'itinerary-book' });
   return `https://uri.amap.com/navigation?${q}`;
 }
 
-/** 转角磨圆。户外沿街走，只磨一点；室内没有走廊数据，整段画成一条顺的弧线。 @param {number[][]} pts @param {number} r 圆角，米 */
+/** 转角磨圆。户外沿街走，只磨一点；室内没有走廊数据，整段画成一条顺的弧线，拐点决定往哪边弯。 @param {number[][]} pts @param {number} r 圆角，米 */
 function soften(pts, r) {
   const k = Math.cos((pts[0][0] * Math.PI) / 180), out = [pts[0]];
   const gap = (/** @type {number[]} */ a, /** @type {number[]} */ b) => Math.hypot(b[0] - a[0], (b[1] - a[1]) * k) * 111320;
@@ -117,7 +118,7 @@ function soften(pts, r) {
     const v = pts[i], whole = (/** @type {number} */ j) => (j === 0 || j === pts.length - 1 ? 1 : 0.5); // 两头的线段可以整段弯，中间的各让一半
     const cut = (/** @type {number} */ j) => { const d = gap(v, pts[j]); return d ? mix(v, pts[j], Math.min(whole(j), r / d)) : v; };
     const a = cut(i - 1), b = cut(i + 1);
-    for (let t = 0; t <= 1; t += r === Infinity ? 0.08 : 0.25) out.push(mix(mix(a, v, t), mix(v, b, t), t));
+    for (let t = 0; t <= 1; t += r === Infinity ? 0.04 : 0.25) out.push(mix(mix(a, v, t), mix(v, b, t), t));
   }
   out.push(pts[pts.length - 1]);
   return out;

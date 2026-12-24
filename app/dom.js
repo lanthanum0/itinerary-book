@@ -19,3 +19,9 @@ export function dates({ days }) {
   const a = days[0].date, b = days[days.length - 1].date;
   return a === b ? shortDate(a) : `${shortDate(a)}–${a.slice(0, 7) === b.slice(0, 7) ? b.slice(8).replace(/^0/, '') : shortDate(b)}`;
 }
+/** 停留多久；坐车那种站点写在路上多久。清单里一列都是时长，就不写「停」。 @param {import('./data.js').Stop} s @param {boolean} [bare] */
+export function stay(s, bare) {
+  if (!s.end) return '';
+  const m = Math.round((s.t1 - s.t0) / 6e4), h = Math.floor(m / 60);
+  return `${['train', 'bus', 'car', 'bike', 'plane', 'ship'].includes(s.icon) ? '路上 ' : bare ? '' : '停 '}${h ? `${h} 小时` : ''}${h && m % 60 ? ' ' : ''}${m % 60 || !h ? `${m % 60} 分` : ''}`;
+}

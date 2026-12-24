@@ -1,9 +1,9 @@
 // @ts-check
 import { config } from './config.js';
 import { loadTrip, navLink, stopAt } from './data.js';
-import { dates, dist, h, num, shortDate } from './dom.js';
+import { dates, dist, h, num, shortDate, stay } from './dom.js';
 import { icon } from './icons.js';
-import { createMap } from './map.js';
+import { createMap, snapshot } from './map.js';
 import { altitude, light, sky, skyGradient, sunset } from './sun.js';
 
 /** @typedef {import('./data.js').Stop} Stop */
@@ -26,20 +26,22 @@ const glide = () => /** @type {ScrollBehavior} */ (still.matches ? 'instant' : '
 $('.back').append(icon('back'));
 $('.back').addEventListener('click', (e) => {
   const from = document.referrer && new URL(document.referrer);
-  if (!from || from.origin !== location.origin || from.pathname.replace(/index\.html$/, '') !== new URL('./', location.href).pathname) return;
+  // 新标签页里打开的没有上一页，就让链接照常去首页
+  if (history.length < 2 || !from || from.origin !== location.origin || from.pathname.replace(/index\.html$/, '') !== new URL('./', location.href).pathname) return;
   e.preventDefault();
   history.back(); // 从首页来的就退回去，封面照片会原路收回
 });
 loadTrip(new URLSearchParams(location.search).get('id') ?? '').then(start, (e) => {
   console.error(e);
-  document.body.append(h('a', { class: 'missing', href: './' }, icon('route'), '没有找到这个行程'));
+  const gone = /( 404|bad trip id)$/.test(e.message);
+  document.body.append(h('a', { class: 'missing', href: gone ? './' : location.href }, icon('route'), gone ? '没有找到这个行程' : '行程没打开，点这里重试'));
 });
 
 /** @param {import('./data.js').Trip} trip */
 function start(trip) {
   document.title = `${trip.title} · 行程本`;
   const { stops } = trip;
-  const sheet = $('#sheet'), body = $('.body'), gap = $('.gap'), deck = $('#deck'), ribbon = $('#ribbon'), veil = $('.veil');
+  const sheet = $('#sheet'), body = $('.body'), gap = $('.gap'), shelf = $('#shelf'), deck = $('#deck'), ribbon = $('#ribbon');
   const wide = matchMedia('(min-width: 860px), (orientation: landscape) and (max-height: 520px)');
 
   // ── 勾选只存在本机 ──
@@ -67,7 +69,7 @@ function start(trip) {
     return el;
   };
   /** @param {Place} p @param {import('./data.js').Leg | null} [leg] */
-  const go = (p, leg) => h('a', { class: 'go', href: navLink(trip, p, leg === undefined ? 'car' : leg?.mode), target: '_blank', rel: 'noopener', title: '导航', 'aria-label': `导航到${p.name}${leg ? `，${leg.min} 分钟` : ''}` }, icon('go'), leg && leg.min > 0 && [num(leg.min), h('small', {}, '分')]);
+  const go = (p, leg) => h('a', { class: 'go', href: navLink(trip, p, leg === undefined ? 'car' : leg?.mode), target: '_blank', rel: 'noopener', title: '导航', 'aria-label': `导航到${p.name}` }, icon('go'));
   /** @param {{photo?: string, alt: string}} p */
   const photo = (p) => p.photo && h('img', { src: p.photo, alt: p.alt, loading: 'lazy', decoding: 'async', draggable: 'false', onerror: (/** @type {Event} */ e) => /** @type {Element} */ (e.target).remove() });
 
@@ -90,21 +92,34 @@ function start(trip) {
     });
     return el;
   };
-  const closeOptions = (/** @type {number} */ at) => slides[at]?.querySelectorAll('.option.open').forEach((/** @type {Element} */ x) => { x.classList.remove('open'); x.querySelector('button')?.setAttribute('aria-expanded', 'false'); });
+  /** 收起第 n 张卡里点开的备选。返回有没有收。 @param {number} n */
+  const closeOptions = (n) => {
+    const open = slides[n]?.querySelectorAll('.option.open') ?? [];
+    open.forEach((/** @type {Element} */ x) => { x.classList.remove('open'); x.querySelector('button')?.setAttribute('aria-expanded', 'false'); });
+    return open.length > 0;
+  };
+
+  /** 怎么从上一站过来：走几分钟、多少米。 @param {import('./data.js').Leg} l */
+  const way = (l) => [icon(l.mode), l.min > 0 && [num(l.min), ' 分'], l.min > 0 && l.m > 0 && ' · ', l.m > 0 && num(dist(l.m))];
 
   /** @param {Stop} s */
   const stopCard = (s) => h('li', { class: 'slide' },
     h('div', { class: 'hero', style: `background:${skyGradient(s.t0, s.t1, s.at, '180deg')}` }, photo(s), mark(s),
-      h('div', { class: 'cap' }, h('time', { class: 'num' }, s.start, s.end && h('small', {}, s.end)), h('h2', {}, s.name)),
+      h('div', { class: 'cap' },
+        h('p', { class: 'when' }, h('time', { class: 'num' }, s.start), s.end && [h('i', {}, '–'), h('time', { class: 'num' }, s.end)], s.end && h('b', {}, stay(s))),
+        h('h2', {}, s.name), s.leg && h('p', { class: `how ${s.leg.indoor ? 'in' : ''}` }, way(s.leg))),
       go(s, s.leg)),
     h('div', { class: 'facts' },
-      s.leg && h('p', { class: `fact leg-in ${s.leg.indoor ? 'in' : ''}` }, icon(s.leg.mode), h('span', {}, s.leg.m > 0 && h('b', { class: 'num' }, dist(s.leg.m)), s.leg.via)),
+      s.leg?.via && h('p', { class: `fact leg-in ${s.leg.indoor ? 'in' : ''}` }, icon(s.leg.mode), h('span', {}, s.leg.via)),
       s.notes.map((n, k) => fact(n, `${s.key}#${k}`)),
       s.options.map((o, k) => option(s, o, k))));
 
-  /** @param {Stop} s @param {number} k @param {Stop[]} list */
-  const row = (s, k, list) => h('button', { class: `row ${list[k + 1] ? 'next' : ''} ${list[k + 1]?.leg?.indoor ? 'in' : ''}`, onclick: () => { goTo(s.i); requestAnimationFrame(lower); } }, num(s.start),
-    h('span', { class: `dot ${dark(s) ? 'dark' : ''}`, style: `background:${sky(altitude(mid(s), s.at))}` }, icon(s.icon)), h('span', {}, s.name));
+  /** @param {Stop} s */
+  const row = (s) => [
+    s.leg && h('p', { class: `hop ${s.leg.indoor ? 'in' : ''}` }, h('i'), h('span', {}, way(s.leg))),
+    h('button', { class: 'row', onclick: () => { goTo(s.i, true); requestAnimationFrame(lower); } }, num(s.start),
+      h('span', { class: `dot ${dark(s) ? 'dark' : ''}`, style: `background:${sky(altitude(mid(s), s.at))}` }, icon(s.icon)), h('span', {}, s.name), h('small', {}, stay(s, true))),
+  ];
   /** 按下就显示名字，松手才算勾；按久了只看名字，不勾。 @param {{icon: string, name: string}} p @param {HTMLElement} label */
   const packed = (p, label) => {
     let since = 0;
@@ -135,7 +150,7 @@ function start(trip) {
   };
 
   // ── 进度 p：卡片滑到哪，一切就到哪。0 是封面，k 是第 k 站 ──
-  let cur = -2, p = 0, jumped = false, raf = 0, rest = 0;
+  let cur = -2, p = 0, jumped = true, raf = 0, rest = 0, last = 0, held = false;
   /** @type {import('./data.js').Day | null} */
   let day = null;
   /** @type {{l: number, r: number, c: number, i: number}[]} */
@@ -150,7 +165,54 @@ function start(trip) {
   const openTop = () => gap.offsetHeight - parseFloat(getComputedStyle(body).scrollMarginTop);
   const lower = () => { if (!wide.matches) sheet.scrollTo({ top: 0, behavior: glide() }); };
   const lift = () => sheet.scrollTo({ top: openTop(), behavior: glide() });
-  const fit = () => { deck.style.height = `${slides[Math.max(0, cur + 1)].offsetHeight}px`; };
+  const base = () => (wide.matches ? 0 : openTop());
+  /** 露出多高的卡片，正好滚到第 n 张的末尾。卡片组本身一直是最高那张的高度，横滑途中不变，iPhone 就没有机会重新吸附。 @param {number} n */
+  const reach = (n) => {
+    const card = slides[n], tall = [...card.children].reduce((a, x) => a + /** @type {HTMLElement} */ (x).offsetHeight, 0) + parseFloat(getComputedStyle(card).paddingBottom);
+    if (wide.matches) return tall + 28;
+    const room = peek() + openTop() - shelf.offsetTop, over = tall - room;
+    return room + (over > 0 ? Math.max(over, 84) : 0); // 只多出一点的补到 84：天光轴滚得到顶，地图才不会被切剩半截
+  };
+  /** @param {number} px */
+  const fit = (px) => { if (shelf.style.height !== `${px}px`) shelf.style.height = `${px}px`; };
+  let seat = 0, raised = 0; // seat：停稳时坐着的那张卡
+  /** 往下看过之后横滑：隔壁的卡垫高同样多，滑进来时头图正好对着眼睛。只在横滑时垫，坐下就撤。 @param {number} px */
+  const level = (px) => {
+    if (px === raised) return;
+    raised = px;
+    slides.forEach((s, n) => { s.style.translate = px && n !== seat ? `0 ${px}px` : ''; });
+  };
+  /** 坐下：垫高的部分和滚动的部分在同一帧里抵掉，看不出跳；天光轴自己滑回原位。 */
+  const land = () => {
+    const bar = /** @type {HTMLElement} */ (ribbon.parentElement), was = bar.getBoundingClientRect().top;
+    if (cur + 1 !== seat) {
+      seat = cur + 1;
+      if (sheet.scrollTop > base()) sheet.scrollTop = base();
+    }
+    level(0);
+    fit(reach(seat));
+    const gone = was - bar.getBoundingClientRect().top;
+    if (Math.abs(gone) > 2 && !still.matches) bar.animate([{ transform: `translateY(${gone}px)` }, { transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.32, .72, 0, 1)' });
+  };
+  /** 换天色：页面、地图、浏览器顶栏。 */
+  const dress = () => {
+    const s = stops[cur], tone = s ? light(altitude(mid(s), s.at)) : 'day';
+    if (root.dataset.light !== tone) root.dataset.light = tone;
+    map.light(tone);
+    $('meta[name=theme-color]').setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+  };
+  /** 坐稳：收起别的卡里点开的备选，换天色，改网址。滑动途中不做这些重活。 */
+  const sit = () => {
+    clearTimeout(rest);
+    land();
+    slides.forEach((_, n) => { if (n !== seat && closeOptions(n)) map.option(n - 1, -1); });
+    dress();
+    const hash = stops[cur] ? `#${cur + 1}` : '';
+    if (location.hash !== hash) history.replaceState(history.state, '', location.pathname + location.search + hash);
+    wake();
+  };
+  /** 140 毫秒没有动静才算坐稳；手指按着的时候不算。 */
+  const settle = () => { clearTimeout(rest); if (!held) rest = setTimeout(sit, 140); };
 
   const map = createMap($('#map'), trip, {
     pick: (i) => goTo(i),
@@ -160,45 +222,38 @@ function start(trip) {
       if (!wide.matches) lift();
     },
     empty: () => (lifted() ? lower() : goTo(-1)),
-    inset: () => (wide.matches ? { top: 0, bottom: 0, left: sheet.offsetWidth, strip: 0 } : { top: 44, bottom: peek(), left: 0, strip: gap.offsetHeight - openTop() - 48 }),
+    inset: () => (wide.matches ? { top: 44, bottom: 0, left: sheet.offsetWidth, strip: 0 } : { top: 44, bottom: peek(), left: 0, strip: gap.offsetHeight - openTop() - 48 }),
   });
 
   const wake = () => { raf ||= requestAnimationFrame(frame); };
   function frame(/** @type {number} */ now) {
-    raf = 0;
-    p = clamp(deck.scrollLeft / step(), 0, slides.length - 1);
-    const i = Math.round(p) - 1, k = wide.matches ? 0 : clamp(sheet.scrollTop / Math.max(1, openTop()), 0, 1);
+    raf = requestAnimationFrame(frame); // 先排好下一帧，排在地图库自己的绘制前面：它的那次就会取消，一帧只画一遍
+    const want = clamp(deck.scrollLeft / step(), 0, slides.length - 1);
+    // 滚动事件来得不匀，直接照搬会一顿一顿；让进度很快地追上去，看起来就是匀的
+    const dt = Math.min(50, now - last);
+    last = now;
+    p = jumped || Math.abs(want - p) < 0.0015 ? want : p + (want - p) * (1 - Math.exp(-dt / 45));
+    const i = Math.round(want) - 1, k = wide.matches ? 0 : clamp(sheet.scrollTop / Math.max(1, openTop()), 0, 1);
     if (i !== cur) arrive(i);
-    veil.style.opacity = String(k);
+    if (Math.abs(want - seat) > 0.001) level(Math.max(0, sheet.scrollTop - base()));
+    document.body.classList.toggle('up', k > 0.15);
     document.body.classList.toggle('deep', sheet.scrollTop > (wide.matches ? 40 : openTop() + 24));
-    document.body.classList.toggle('home', cur < 0);
-    ribbon.style.opacity = String(clamp(1 - 1.2 * k * clamp(1 - p, 0, 1), 0, 1)); // 封面拉起来后下面就是一天的走势，不用再来一遍
-    ribbon.style.visibility = Number(ribbon.style.opacity) < 0.02 ? 'hidden' : '';
     paintLens();
-    const busy = config.fly ? map.follow(p, k, now, jumped) : map.follow(Math.round(p), Math.round(k), now, jumped);
+    // 关掉 fly-to 时，地图等卡片坐稳了再换，中途不动
+    const busy = config.fly ? map.follow(p, k, now, jumped) : map.follow(seat, Math.round(k), now, jumped);
     jumped = false;
-    if (busy) wake();
+    if (!busy && p === want) { cancelAnimationFrame(raf); raf = 0; }
   }
 
-  /** 换到第 i 站时变的东西：天色、点、网址、卡片高度。 @param {number} i */
+  /** 滑过一半：换点和天光轴的读数，重的事留给 sit。 @param {number} i */
   function arrive(i) {
-    const s = stops[i];
-    closeOptions(cur + 1);
+    const first = cur === -2;
     cur = i;
-    root.dataset.light = s ? light(altitude(mid(s), s.at)) : 'day';
-    $('meta[name=theme-color]').setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
     map.mark(i);
-    map.tint();
-    drawRibbon(s);
-    if (lifted() && sheet.scrollTop > openTop()) lift();
-    deck.style.height = `${Math.max(deck.offsetHeight, slides[i + 1].offsetHeight)}px`;
-    clearTimeout(rest);
-    rest = setTimeout(() => {
-      fit();
-      history.replaceState(history.state, '', s ? `#${i + 1}` : location.pathname + location.search);
-      map.warm(i + 1);
-      map.warm(i - 1);
-    }, 260);
+    drawRibbon(stops[i]);
+    if (first) { seat = i + 1; dress(); }
+    fit(Math.max(reach(seat), reach(i + 1))); // 新卡更长的话先放长，一滑到就能往上推
+    settle();
   }
 
   /** 直接去第 i 站。隔壁就滑过去，远的就飞过去。 @param {number} i @param {boolean} [snap] */
@@ -211,18 +266,22 @@ function start(trip) {
       deck.scrollTo({ left, behavior: 'instant' });
       const card = slides[i + 1];
       card.classList.remove('swap'); void card.offsetWidth; card.classList.add('swap');
+      arrive(i);
+      sit();
     }
     wake();
   }
 
   // ── 天光轴 ──
+  /** @type {{x: number, live: boolean, far: boolean} | null} */
+  let drag = null;
   const lens = h('b', { class: 'lens' });
   /** @param {Stop | undefined} s */
   function drawRibbon(s) {
     const byDay = trip.days.length > 1 && !s, want = byDay ? null : s?.day ?? trip.days[0];
-    if (want !== day || !ribbon.childElementCount) {
+    if ((want !== day && !drag?.live) || !ribbon.childElementCount) { // 拖着的时候不换天，不然手指下的格子会变
       day = want;
-      ribbon.replaceChildren(h('div', { class: 'cells', 'aria-hidden': 'true', style: `--n:${(want?.stops ?? trip.days).length}` }, want
+      ribbon.replaceChildren(h('div', { class: 'cells', 'aria-hidden': 'true', style: `--n:${(want?.stops ?? trip.days).length}` }, h('i', { class: 'cell all', 'data-i': -1 }, '总览'), want
         ? want.stops.map((x) => h('i', { class: `cell ${dark(x) ? 'dark' : ''}`, 'data-i': x.i, style: `--w:${Math.max(1, (x.t1 - x.t0) / 6e4)};background:${skyGradient(x.t0, x.t1, x.at)}` }, icon(x.icon)))
         : trip.days.map((d) => h('i', { class: 'cell num', 'data-i': d.stops[0].i, style: `--w:1;background:${skyGradient(d.stops[0].t0, d.stops[d.stops.length - 1].t1, d.stops[0].at)}` }, d.date.slice(8).replace(/^0/, '')))), lens);
       measure();
@@ -236,14 +295,13 @@ function start(trip) {
     cells = [.../** @type {NodeListOf<HTMLElement>} */ (ribbon.querySelectorAll('.cell'))].map((c) => ({ l: c.offsetLeft, r: c.offsetLeft + c.offsetWidth, c: c.offsetLeft + c.offsetWidth / 2, i: Number(c.dataset.i) }));
     paintNow();
   }
-  /** 框跟着手指在格子之间滑；封面时没有框。 */
+  /** 框跟着手指在格子之间滑。 */
   function paintLens() {
-    lens.style.opacity = day ? String(clamp(p * 2 - 0.4, 0, 1)) : '0';
-    if (!day) return;
-    const spot = (/** @type {number} */ k) => (k < 1 ? { l: 0, r: ribbon.offsetWidth } : cells.find((c) => c.i === k - 1) ?? (k - 1 < cells[0].i ? cells[0] : cells[cells.length - 1]));
+    const spot = (/** @type {number} */ k) => cells.find((c) => c.i === k - 1) ?? (day ? (k - 1 < day.stops[0].i ? cells[k ? 1 : 0] : cells[cells.length - 1]) : cells[0]);
     const k = Math.floor(p), t = p - k, a = spot(k), b = spot(Math.min(k + 1, slides.length - 1));
-    lens.style.transform = `translateX(${a.l + (b.l - a.l) * t}px)`;
-    lens.style.width = `${a.r - a.l + (b.r - b.l - a.r + a.l) * t}px`;
+    const l = a.l + (b.l - a.l) * t, w = a.r - a.l + (b.r - b.l - a.r + a.l) * t, span = Math.max(w, 30); // 太窄的格子框放宽一点，不顶着图标
+    lens.style.transform = `translateX(${clamp(l - (span - w) / 2, 0, ribbon.clientWidth - span)}px)`;
+    lens.style.width = `${span}px`;
   }
   function paintNow() {
     ribbon.querySelector('.now')?.remove();
@@ -257,14 +315,14 @@ function start(trip) {
     if (k === 0) return cells[0].i + 1;
     if (k < 0) return cells[cells.length - 1].i + 1;
     const a = cells[k - 1], b = cells[k];
+    if (b.i - a.i > 1) return (x < (a.c + b.c) / 2 ? a : b).i + 1; // 总览和第二天之间隔着别的天，不从中间扫过
     return a.i + 1 + ((x - a.c) / (b.c - a.c)) * (b.i - a.i);
   };
-  /** @type {{x: number, live: boolean, far: boolean} | null} */
-  let drag = null;
   let snapBack = 0;
   ribbon.addEventListener('pointerdown', (e) => { if (e.isPrimary) drag = { x: e.clientX, live: false, far: false }; });
   ribbon.addEventListener('pointermove', (e) => {
     if (!drag || !e.isPrimary) return;
+    if (!e.buttons) { drag = null; return; } // 鼠标在别处松开了
     if (!drag.live) {
       if (Math.abs(e.clientX - drag.x) < 5) return;
       drag.far = true;
@@ -273,9 +331,10 @@ function start(trip) {
       clearTimeout(snapBack);
       ribbon.setPointerCapture(e.pointerId);
       deck.style.scrollSnapType = 'none';
-      if (Math.abs(progressAt(e.clientX) - p) > 0.6) jumped = true;
     }
-    deck.scrollLeft = progressAt(e.clientX) * step();
+    const to = progressAt(e.clientX);
+    if (Math.abs(to - p) > 0.6) jumped = true;
+    deck.scrollLeft = to * step();
     wake();
   });
   const release = (/** @type {PointerEvent} */ e) => {
@@ -288,24 +347,78 @@ function start(trip) {
       goTo((cells.find((c) => x < c.r + 1) ?? cells[cells.length - 1]).i);
     }
     drag = null;
+    drawRibbon(stops[cur]);
   };
   ribbon.addEventListener('pointerup', release);
   ribbon.addEventListener('pointercancel', release);
 
-  deck.addEventListener('scroll', wake, { passive: true });
+  deck.addEventListener('scroll', () => { settle(); wake(); }, { passive: true });
+  for (const type of ['touchstart', 'touchend', 'touchcancel']) document.addEventListener(type, (e) => {
+    held = /** @type {TouchEvent} */ (e).touches.length > 0;
+    // 刚滑过来、还没坐稳就又按下：先坐下，不然接着往上推的这一下会被收回去
+    if (type === 'touchstart' && cur + 1 !== seat) land();
+    settle();
+  }, { passive: true, capture: true });
   sheet.addEventListener('scroll', wake, { passive: true });
+
+  // ── 右上角菜单：分享、长截图、PDF ──
+  const more = $('#more'), actions = $('#actions'), away = $('#away'), toast = $('#toast');
+  let hush = 0;
+  const say = (/** @type {string} */ text) => { toast.textContent = text; toast.classList.add('show'); clearTimeout(hush); hush = setTimeout(() => toast.classList.remove('show'), 2200); };
+  const menu = (/** @type {boolean} */ open) => { for (const el of [actions, away]) el.classList.toggle('open', open); more.setAttribute('aria-expanded', String(open)); };
+  /** 全程地图只画一次，两种导出共用；没画成就下次重画。 @type {ReturnType<typeof snapshot> | null} */
+  let shot = null;
+  let miss = 0; // Safari 会记住没下载成的模块，换个地址才肯重新下载
+  const exportAs = (/** @type {'longImage' | 'pdfFile'} */ kind, /** @type {string} */ name) => async () => {
+    /** @type {typeof import('./poster.js')} */
+    const poster = await import(miss ? `./poster.js?again=${miss}` : './poster.js').catch((e) => { miss++; throw e; });
+    // 微信里存不了 PDF，不白等，直接告诉人去浏览器
+    if (kind === 'pdfFile' && /MicroMessenger/i.test(navigator.userAgent)) return poster.deliver(new Blob([], { type: 'application/pdf' }), name);
+    const image = await (shot ??= snapshot(trip)).catch((e) => { console.warn('导出时没有地图', e); shot = null; return null; });
+    await poster.deliver(await poster[kind](trip, image), name);
+  };
+  const share = async () => {
+    const url = `${location.origin}${location.pathname}?id=${encodeURIComponent(trip.id)}`; // 停在哪一站、后台开关都不带出去
+    if (navigator.share) {
+      try { return await navigator.share({ title: trip.title, url }); } catch (e) { if (/** @type {Error} */ (e).name === 'AbortError') return; }
+    }
+    const box = h('textarea', { readonly: true, style: 'position:fixed;top:0;opacity:0;font-size:16px' }); // 小于 16px，iPhone 会放大页面
+    box.value = url;
+    document.body.append(box);
+    box.select();
+    box.setSelectionRange(0, url.length);
+    const ok = document.execCommand('copy'); // 局域网预览是 http，剪贴板接口用不了，走老办法
+    box.remove();
+    say(ok ? '链接已复制' : url);
+  };
+  actions.prepend(...[['share', '分享页面', share], ['image', '下载长截图', exportAs('longImage', `${trip.title}.jpg`)], ['pdf', '下载 PDF', exportAs('pdfFile', `${trip.title}.pdf`)]].map(([pic, text, run]) => {
+    const el = h('button', { role: 'menuitem' }, icon(String(pic)), h('span', {}, text));
+    el.addEventListener('click', async () => {
+      for (const x of [el, more]) x.classList.add('busy'); // 菜单收起来也看得到还在做
+      actions.setAttribute('aria-busy', 'true');
+      try { await /** @type {() => Promise<void>} */ (run)(); menu(false); } catch (e) { console.error(e); say('没做成，再试一次'); }
+      for (const x of [el, more]) x.classList.remove('busy');
+      actions.removeAttribute('aria-busy');
+    });
+    return el;
+  }));
+  more.append(icon('menu'));
+  more.addEventListener('click', () => menu(!actions.classList.contains('open')));
+  for (const type of ['click', 'touchmove']) away.addEventListener(type, () => menu(false), { passive: true }); // 点别处只收菜单，不碰到下面的地图
 
   // ── 大图：从卡片里放大出来，往下一甩就收回去 ──
   const viewer = /** @type {HTMLDialogElement} */ ($('#viewer'));
   const big = /** @type {HTMLImageElement} */ (viewer.firstElementChild);
   /** @type {HTMLImageElement | null} */
   let shown = null;
+  /** 平时的过渡名：封面照片要和首页接上，别的没有。 @param {HTMLElement} el */
+  const idle = (el) => (el.closest('.cover') ? 'cover' : '');
   /** @param {() => void} change @param {HTMLElement} from @param {HTMLElement} to */
   const morph = (change, from, to) => {
-    const name = from.style.viewTransitionName, swap = () => { from.style.viewTransitionName = ''; to.style.viewTransitionName = 'photo'; change(); };
     if (!document.startViewTransition || still.matches) return change();
     from.style.viewTransitionName = 'photo';
-    document.startViewTransition(swap).finished.finally(() => { to.style.viewTransitionName = ''; from.style.viewTransitionName = name === 'photo' ? '' : name; });
+    document.startViewTransition(() => { from.style.viewTransitionName = ''; to.style.viewTransitionName = 'photo'; change(); })
+      .finished.finally(() => { for (const el of [from, to]) el.style.viewTransitionName = idle(el); });
   };
   /** @param {HTMLImageElement} img */
   async function openPhoto(img) {
@@ -317,10 +430,9 @@ function start(trip) {
   }
   function closePhoto() {
     if (!viewer.open || !shown) return;
-    const img = shown, name = img.style.viewTransitionName;
+    const img = shown;
     shown = null;
     morph(() => { viewer.close(); big.style.transform = ''; }, big, img);
-    if (name) setTimeout(() => { img.style.viewTransitionName = name; }, 420);
   }
   viewer.addEventListener('cancel', (e) => { e.preventDefault(); closePhoto(); });
   /** @type {{y: number, t: number, dy: number} | null} */
@@ -353,6 +465,7 @@ function start(trip) {
   });
   addEventListener('keydown', (e) => {
     if (viewer.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' && actions.classList.contains('open')) return menu(false);
     if (e.key === 'ArrowRight') goTo(cur + 1, true);
     else if (e.key === 'ArrowLeft') goTo(cur - 1, true);
     else if (e.key === 'ArrowUp' && !lifted() && !wide.matches) sheet.scrollTo({ top: openTop() });
@@ -361,25 +474,30 @@ function start(trip) {
     e.preventDefault();
   });
 
-  const grown = new ResizeObserver(fit); // 备选地点展开时，卡片变高
-  slides.forEach((s) => grown.observe(s));
+  // 备选地点展开时，卡片变高
+  const grown = new ResizeObserver(() => fit(Math.max(reach(seat), reach(cur + 1))));
+  slides.forEach((s) => grown.observe(/** @type {Element} */ (s.lastElementChild)));
   let size = '';
-  new ResizeObserver(() => {
+  const room = new ResizeObserver(() => {
     const next = `${innerWidth}x${innerHeight}`;
     if (next === size) return;
     size = next;
     measure();
-    fit();
+    fit(reach(seat));
     deck.scrollTo({ left: Math.max(0, cur + 1) * step(), behavior: 'instant' });
     map.resize();
     wake();
-  }).observe(sheet);
+  });
+  for (const el of [sheet, $('#map')]) room.observe(el);
 
   // ── 打开：行程当天直接到此刻这一站，否则从封面开始 ──
   let live = stopAt(trip, Date.now());
   const first = live >= 0 ? live : clamp(Number(location.hash.slice(1)) || 0, 0, stops.length) - 1;
   deck.scrollTo({ left: (first + 1) * step(), behavior: 'instant' });
   frame(performance.now());
+  fit(reach(seat));
+  // 高度定了再开吸附：早一点开，Safari 会把抽屉吸到拉起的位置
+  requestAnimationFrame(() => requestAnimationFrame(() => sheet.classList.add('live')));
   if (first < 0) {
     map.play(1500);
     if (!still.matches) ribbon.animate([{ clipPath: 'inset(0 100% 0 0 round 13px)' }, { clipPath: 'inset(0 0 0 0 round 13px)' }], { duration: 1500, easing: 'cubic-bezier(.65, 0, .35, 1)' });

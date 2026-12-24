@@ -21,7 +21,7 @@ function emblem(trip) {
 }
 
 const shelf = /** @type {HTMLElement} */ (document.getElementById('shelf'));
-const ids = /** @type {string[]} */ (await get('trips/index.json'));
+const read = Date.now(), ids = /** @type {string[]} */ (await get('trips/index.json'));
 const trips = (await Promise.all(ids.map((id) => loadTrip(id).catch((e) => console.error(e))))).filter((t) => t != null);
 trips.sort((a, b) => b.days[0].date.localeCompare(a.days[0].date));
 
@@ -30,6 +30,6 @@ shelf.append(...trips.map((trip) => {
   return h('a', {
     class: 'book', href: `trip.html?id=${trip.id}`,
     style: `background:${skyGradient(trip.stops[0].t0, trip.stops[trip.stops.length - 1].t1, trip.stops[0].at, '160deg')}`,
-    onclick: () => { handOver(trip.id, trip.raw); shelf.querySelectorAll('img').forEach((x) => x.style.removeProperty('view-transition-name')); img?.style.setProperty('view-transition-name', 'cover'); },
+    onclick: () => { handOver(trip.id, trip.raw, read); shelf.querySelectorAll('img').forEach((x) => x.style.removeProperty('view-transition-name')); img?.style.setProperty('view-transition-name', 'cover'); },
   }, img, emblem(trip), h('h2', {}, trip.title), h('p', {}, trip.city && h('span', {}, trip.city), num(dates(trip)), trip.meters > 0 && h('span', {}, icon('walk'), num(dist(trip.meters)))));
 }));

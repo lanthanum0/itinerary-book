@@ -26,6 +26,7 @@ for (const id of JSON.parse(readFileSync(new URL('index.json', root), 'utf8'))) 
   if (trip.tz && !/^[+-](0\d|1[0-4]):(00|30|45)$/.test(trip.tz)) say('tz', `时区 ${trip.tz} 不对，要写成 +09:00`);
   if (trip.region && !['cn', 'world'].includes(trip.region)) say('region', '只能是 cn 或 world');
   if (trip.nav && !['amap', 'google'].includes(trip.nav)) say('nav', '只能是 amap 或 google');
+  if (trip.names && (typeof trip.names !== 'object' || Array.isArray(trip.names) || Object.values(trip.names).some((x) => typeof x !== 'string'))) say('names', '写成 {"底图上的名字": "改成什么"}');
   file('cover', trip.cover);
   icons('notes', trip.notes); icons('pack', trip.pack);
 

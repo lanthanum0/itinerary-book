@@ -1,5 +1,5 @@
 // @ts-check
-// 图标：Tabler Icons，Copyright (c) 2020-2026 Paweł Kuna，MIT 许可（https://tabler.io/icons），24×24 线性。scarf / glove / tripod 为同规格自绘。
+// 图标：Tabler Icons，Copyright (c) 2020-2026 Paweł Kuna，MIT 许可，全文见 icons.LICENSE.txt（https://tabler.io/icons），24×24 线性。scarf / glove / tripod 为同规格自绘。
 // 加图标：把 SVG 里面的 path 复制进来，起一个名字，trip.json 就能用。
 /** @type {Record<string, string>} */
 export const ICONS = {
@@ -55,9 +55,12 @@ export const ICONS = {
   shoe: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 6h5.426a1 1 0 0 1 .863 .496l1.064 1.823a3 3 0 0 0 1.896 1.407l4.677 1.114a4 4 0 0 1 3.074 3.89v2.27a1 1 0 0 1 -1 1h-16a1 1 0 0 1 -1 -1v-10a1 1 0 0 1 1 -1"/><path d="M14 13l1 -2"/><path d="M8 18v-1a4 4 0 0 0 -4 -4h-1"/><path d="M10 12l1.5 -3"/>',
   bag: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 18v-6a6 6 0 0 1 6 -6h2a6 6 0 0 1 6 6v6a3 3 0 0 1 -3 3h-8a3 3 0 0 1 -3 -3"/><path d="M10 6v-1a2 2 0 1 1 4 0v1"/><path d="M9 21v-4a2 2 0 0 1 2 -2h2a2 2 0 0 1 2 2v4"/><path d="M11 10h2"/>',
   go: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M12 18.5l7.265 2.463c.196 .077 .42 .032 .57 -.116a.548 .548 0 0 0 .134 -.572l-7.969 -17.275l-7.97 17.275c-.07 .2 -.017 .424 .135 .572c.15 .148 .374 .193 .57 .116l7.265 -2.463"/>',
+  menu: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M4 6l16 0"/><path d="M4 12l16 0"/><path d="M4 18l16 0"/>',
+  share: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M8 9h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-1"/><path d="M12 14v-11"/><path d="M9 6l3 -3l3 3"/>',
+  image: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 8h.01"/><path d="M12.5 21h-6.5a3 3 0 0 1 -3 -3v-12a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v6.5"/><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l4 4"/><path d="M14 14l1 -1c.653 -.629 1.413 -.815 2.13 -.559"/><path d="M19 16v6"/><path d="M22 19l-3 3l-3 -3"/>',
+  pdf: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M5 12v-7a2 2 0 0 1 2 -2h7l5 5v4"/><path d="M5 18h1.5a1.5 1.5 0 0 0 0 -3h-1.5v6"/><path d="M17 18h2"/><path d="M20 15h-3v6"/><path d="M11 15v6h1a2 2 0 0 0 2 -2v-2a2 2 0 0 0 -2 -2h-1"/>',
   back: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M15 6l-6 6l6 6"/>',
   check: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M5 12l5 5l10 -10"/>',
-  print: '<path stroke="none" d="M0 0h24v24H0z" fill="none"/><path d="M17 17h2a2 2 0 0 0 2 -2v-4a2 2 0 0 0 -2 -2h-14a2 2 0 0 0 -2 2v4a2 2 0 0 0 2 2h2"/><path d="M17 9v-4a2 2 0 0 0 -2 -2h-6a2 2 0 0 0 -2 2v4"/><path d="M7 15a2 2 0 0 1 2 -2h6a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-6a2 2 0 0 1 -2 -2l0 -4"/>',
   scarf: '<path d="M4 4c1.500 2.300 4.500 3.500 8 3.500s6.500 -1.200 8 -3.500v4.500c-1.500 2.700 -4.500 4 -8 4s-6.500 -1.300 -8 -4z"/><path d="M12.500 12.500v7h5v-8.500"/><path d="M12.500 16h5"/><path d="M12.500 19.500v2M15 19.500v2M17.500 19.500v2"/>',
   glove: '<path d="M9 17h8v4h-8z"/><path d="M9 17v-2.500l-3.300 -2.600a1.700 1.700 0 0 1 2.100 -2.700l1.200 .9v-3.100a4 4 0 0 1 8 0v10"/>',
   tripod: '<path d="M8 3h8v4h-8z"/><path d="M12 7v4"/><path d="M12 11l-5 10"/><path d="M12 11l5 10"/><path d="M12 11v8"/>',
