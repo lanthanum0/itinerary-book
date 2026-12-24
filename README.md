@@ -6,7 +6,7 @@
 
 ## 怎么看
 
-左右滑换站，往上拉看详情，点地图空白处看全程。行程当天打开，会直接停在此刻这一站。
+左右滑换站，往上拉看详情，点「总览」看全程。右上角菜单可以分享、存长截图、存 PDF。行程当天打开，会直接停在此刻这一站。
 
 ## 加一个行程
 
@@ -28,4 +28,8 @@ python3 -m http.server 8000
 
 ## 第三方
 
-[Leaflet](https://leafletjs.com/)（BSD-2）、[Tabler Icons](https://tabler.io/icons)（MIT）、Barlow Condensed 数字子集（OFL 1.1），都放在仓库里。底图来自高德地图，海外行程用 CARTO（OpenStreetMap 数据）。户外路线贴街时参考了 [OpenStreetMap](https://www.openstreetmap.org/copyright)（经 Overture Maps）的道路数据。
+放在仓库里：[MapLibre GL JS](https://maplibre.org/)（BSD-3）、[html2canvas-pro](https://github.com/yorickshan/html2canvas-pro)（MIT）、[jsPDF](https://github.com/parallax/jsPDF)（MIT）、[Tabler Icons](https://tabler.io/icons)（MIT）、Barlow Condensed 数字子集（OFL 1.1）。
+
+底图来自 [OpenFreeMap](https://openfreemap.org)，© [OpenMapTiles](https://www.openmaptiles.org/)，数据 © [OpenStreetMap](https://www.openstreetmap.org/copyright) 贡献者；连不上时用高德地图。户外路线贴街时参考了 OpenStreetMap（经 Overture Maps）的道路数据。
+
+照片不在上面这些许可之内，来源待仓库主人补充。
