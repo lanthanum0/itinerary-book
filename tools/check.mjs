@@ -15,11 +15,13 @@ for (const id of JSON.parse(readFileSync(new URL('index.json', root), 'utf8'))) 
   try { trip = JSON.parse(readFileSync(new URL(`${id}/trip.json`, root), 'utf8')); } catch (e) { say('trip.json', e.message); continue; }
   const file = (where, name) => { if (name && !existsSync(new URL(`${id}/${name}`, root))) say(where, `找不到照片 ${name}`); };
   const icons = (where, list = []) => list.forEach((n) => { if (!ICONS[n.icon]) say(where, `没有图标 ${n.icon}，可用的见 app/icons.js`); if (!(n.text ?? n.name)) say(where, '有一条没写内容'); });
+  const focus = (where, f) => { if (f && !(Array.isArray(f) && f.length >= 2 && f.length <= 3 && f.slice(0, 2).every((n) => n >= 0 && n <= 100) && (f[2] ?? 1) >= 1)) say(where, 'focus 写成 [横 %, 竖 %]，要放大再加一个倍数，比如 [0, 30, 1.35]'); };
   /** 站点和备选地点都要有的东西 */
   const place = (where, p) => {
     if (!p.name) say(where, '没写 name');
     if (!ICONS[p.icon]) say(where, `没有图标 ${p.icon}，可用的见 app/icons.js`);
     file(where, p.photo); icons(where, p.brief); icons(where, p.notes);
+    focus(where, p.focus);
   };
 
   if (!trip.title) say('title', '没写标题');
@@ -27,7 +29,7 @@ for (const id of JSON.parse(readFileSync(new URL('index.json', root), 'utf8'))) 
   if (trip.region && !['cn', 'world'].includes(trip.region)) say('region', '只能是 cn 或 world');
   if (trip.nav && !['amap', 'google'].includes(trip.nav)) say('nav', '只能是 amap 或 google');
   if (trip.names && (typeof trip.names !== 'object' || Array.isArray(trip.names) || Object.values(trip.names).some((x) => typeof x !== 'string'))) say('names', '写成 {"底图上的名字": "改成什么"}');
-  file('cover', trip.cover);
+  file('cover', trip.cover); focus('focus', trip.focus);
   icons('notes', trip.notes); icons('pack', trip.pack);
 
   const stops = (trip.days ?? []).flatMap((d) => (Array.isArray(d.stops) ? d.stops : []));

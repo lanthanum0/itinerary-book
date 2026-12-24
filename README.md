@@ -8,6 +8,8 @@
 
 左右滑换站，往上拉看详情，点「总览」看全程。右上角菜单可以分享、存长截图、存 PDF。行程当天打开，会直接停在此刻这一站。
 
+想让地图铺满整块屏幕，在 iPhone 的 Safari 里点「分享」，再选「添加到主屏幕」，以后从图标打开。
+
 ## 加一个行程
 
 1. 新建 `trips/<英文短名>/`，放 `trip.json` 和照片。字段说明见 [docs/SPEC.md 第 5 节](docs/SPEC.md#5-加一个行程)，可以照着[国贸冬日](trips/beijing-guomao-winter/trip.json)改。
