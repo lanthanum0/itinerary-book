@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-light="day">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#eef2f5" />
+  <!-- 添加到主屏幕后全屏打开，地图能铺到状态栏后面 -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="app/icon.png" />
+  <title>行程本</title>
+  <link rel="icon" href="app/icon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css" />
+  <link rel="stylesheet" href="app/base.css" />
+  <link rel="stylesheet" href="app/trip.css" />
+  <link rel="preload" href="vendor/maplibre/maplibre-gl.js" as="script" />
+  <script type="module" src="app/trip.js" blocking="render"></script>
+</head>
+<body>
+  <div id="map"></div>
+  <a class="back" href="./" aria-label="行程本" title="行程本"></a>
+  <button class="more" id="more" aria-label="菜单" title="菜单" aria-haspopup="menu" aria-expanded="false"></button>
+  <div class="away" id="away"></div>
+  <div class="actions" id="actions" role="menu"><a class="source" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">地图 © OpenStreetMap</a></div>
+  <main class="sheet" id="sheet">
+    <div class="gap"><i></i></div>
+    <div class="body">
+      <i class="stage"></i>
+      <div class="shade" id="shade"></div>
+      <small class="credit" id="credit"></small>
+      <div class="bar"><div class="ribbon" id="ribbon" role="slider" tabindex="0" aria-label="时间轴"></div></div>
+      <div class="shelf" id="shelf"><ol class="deck" id="deck"></ol></div>
+    </div>
+  </main>
+  <output class="toast" id="toast"></output>
+  <dialog class="viewer" id="viewer"><img alt="" /><p></p></dialog>
+</body>
+</html>

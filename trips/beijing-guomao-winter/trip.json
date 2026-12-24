@@ -1,0 +1,286 @@
+{
+  "title": "国贸冬日",
+  "city": "北京",
+  "cover": "cctv.webp",
+  "focus": [0, 30, 1.35],
+  "notes": [
+    {"icon": "bookmark", "text": "提前收藏「CBD 核心区公共绿地广场」，别认成历史文化公园", "todo": true},
+    {"icon": "temp", "text": "全天零下，最低约 −10℃"},
+    {"icon": "wind", "text": "偏北风，楼间风更大"},
+    {"icon": "view", "text": "空气通透，夜景好拍"}
+  ],
+  "pack": [
+    {"icon": "jacket", "name": "防风羽绒服"},
+    {"icon": "scarf", "name": "围巾"},
+    {"icon": "glove", "name": "触屏手套"},
+    {"icon": "heat", "name": "暖宝宝"},
+    {"icon": "battery", "name": "满电充电宝"},
+    {"icon": "tripod", "name": "桌面支架或八爪鱼"}
+  ],
+  "names": {"中国世界商场": "国贸商城"},
+  "days": [
+    {
+      "date": "2026-12-26",
+      "stops": [
+        {
+          "name": "广安门内 → 国贸",
+          "icon": "train",
+          "time": ["10:00", "10:50"],
+          "at": [39.90855, 116.45553],
+          "gid": "ChIJO5WVBQSt8TUR_pN7dK03UFw",
+          "photo": "guomao-station.webp",
+          "alt": "国贸站，1 号线和 10 号线换乘",
+          "notes": [
+            {"icon": "route", "text": "7 号线 → 双井 → 10 号线 → 国贸"},
+            {"icon": "clock", "text": "已含进出站和安检"}
+          ]
+        },
+        {
+          "name": "Grounds by boots",
+          "icon": "food",
+          "time": ["10:50", "12:15"],
+          "at": [39.90935, 116.4519],
+          "gid": "ChIJ1x2t7AOt8TURi_cOVyVpRAE",
+          "photo": "brunch.webp",
+          "alt": "和牛温泉蛋饭", "ref": true,
+          "leg": {
+            "mode": "walk",
+            "m": 380,
+            "min": 5,
+            "indoor": true,
+            "via": "走地铁地下连廊往西，直达西楼",
+            "source": "室内连廊估算",
+            "path": [[39.90855, 116.4519]]
+          },
+          "notes": [
+            {"icon": "pin", "text": "国贸商城西楼 2 层 L215–219"},
+            {"icon": "clock", "text": "营业 10:00–21:30"},
+            {"icon": "rest", "text": "赶在午市排队前，有机会坐窗边"},
+            {"icon": "food", "text": ["和牛腹肉温泉蛋饭", "炙烤三文鱼波奇饭", "带骨牛小排", "酸辣海虾天使面"]}
+          ]
+        },
+        {
+          "name": "国贸商城",
+          "icon": "shop",
+          "time": ["12:15", "13:55"],
+          "at": [39.90977, 116.45355],
+          "gid": "ChIJ1x2t7AOt8TURi_cOVyVpRAE",
+          "photo": "mall.webp",
+          "alt": "国贸商城室内连廊和中庭",
+          "leg": {
+            "mode": "walk",
+            "m": 190,
+            "min": 3,
+            "indoor": true,
+            "via": "沿室内连廊往北",
+            "source": "室内连廊估算",
+            "path": [[39.90977, 116.4519]]
+          },
+          "notes": [
+            {"icon": "route", "text": "西楼 → 中区 → 北区，不走回头路"},
+            {"icon": "skate", "text": "B1 有冰场和小吃"},
+            {"icon": "sparkle", "text": "香氛店、设计师店"}
+          ]
+        },
+        {
+          "name": "LV 镜面屋檐",
+          "icon": "camera",
+          "time": ["13:55", "14:15"],
+          "at": [39.91085, 116.4546],
+          "gid": "ChIJ1x2t7AOt8TURi_cOVyVpRAE",
+          "photo": "lv.webp",
+          "alt": "LV 旗舰店拐角的镜面屋檐，仰拍",
+          "leg": {
+            "mode": "walk",
+            "m": 170,
+            "min": 3,
+            "indoor": true,
+            "via": "穿过北区，从东侧出口出来就是",
+            "source": "室内穿行估算",
+            "path": [[39.90977, 116.4546]]
+          },
+          "notes": [
+            {"icon": "pin", "text": "北区 LV 旗舰店拐角，近地铁 A / E1 / E2 口"},
+            {"icon": "camera", "text": "贴地广角仰拍，再把照片转 180°"},
+            {"icon": "cold", "text": "风口极冷、周六人多，10–15 分钟拍完"}
+          ]
+        },
+        {
+          "name": "CBD 公共绿地",
+          "icon": "camera",
+          "time": ["14:15", "14:40"],
+          "at": [39.9102, 116.46024],
+          "gid": "ChIJX5BosKqt8TURH1zDl9cKB3g",
+          "photo": "cbd.webp", "focus": [50, 6],
+          "alt": "中国尊和 CBD 核心区楼群",
+          "leg": {
+            "mode": "walk",
+            "m": 600,
+            "min": 9,
+            "indoor": false,
+            "via": "沿东三环辅路往南，走国贸过街通道到东侧，这段风很冷",
+            "source": "实测道路步行",
+            "path": [[39.9107, 116.45487], [39.91058, 116.45491], [39.91058, 116.4554], [39.90945, 116.4554], [39.90947, 116.46025]]
+          },
+          "look": [{"name": "中国尊", "at": [39.9115, 116.46024]}],
+          "notes": [
+            {"icon": "pin", "text": "CBD 核心区公共绿地广场，中国尊正南"},
+            {"icon": "camera", "text": "月影池冬天多半没水或结冰，改拍高楼仰视"}
+          ]
+        },
+        {
+          "name": "三星下沉楼梯",
+          "icon": "camera",
+          "time": ["14:40", "15:05"],
+          "at": [39.91084, 116.45846],
+          "gid": "ChIJWYXjugOt8TURqkNaNMpBLvM",
+          "photo": "samsung.webp",
+          "alt": "国贸 CBD 楼群",
+          "leg": {
+            "mode": "walk",
+            "m": 210,
+            "min": 3,
+            "indoor": false,
+            "via": "沿中国尊西侧的路往北，左转到三星大厦广场",
+            "source": "街区步行估算",
+            "path": [[39.91038, 116.46022], [39.91038, 116.45846]]
+          },
+          "notes": [
+            {"icon": "stairs", "text": "招商银行旁的下沉楼梯，拍极简人像"},
+            {"icon": "tower", "text": "旁边路口仰拍中信、三星、众秀"},
+            {"icon": "cold", "text": "多在楼影里，冷、易发灰，拍完就回室内"}
+          ]
+        },
+        {
+          "name": "北区歇脚",
+          "icon": "rest",
+          "time": ["15:05", "16:40"],
+          "at": [39.91111, 116.45251],
+          "gid": "ChIJ1x2t7AOt8TURi_cOVyVpRAE",
+          "photo": "mall.webp",
+          "alt": "国贸商城室内中庭",
+          "leg": {
+            "mode": "walk",
+            "m": 580,
+            "min": 9,
+            "indoor": false,
+            "via": "往北上光华路，过光华桥过街通道回到东三环西侧，进北区",
+            "source": "街区过街估算",
+            "path": [[39.91212, 116.45843], [39.91206, 116.45544], [39.91152, 116.45544], [39.91148, 116.455], [39.91111, 116.45494]]
+          },
+          "notes": [
+            {"icon": "search", "text": "大众点评查「麵劇場·昇龍」的铺位、晚市时间和排号", "todo": true},
+            {"icon": "timer", "text": "去咖啡馆的话，16:20 前回到国贸"}
+          ],
+          "options": [
+            {
+              "name": "CHAMO",
+              "icon": "coffee",
+              "at": [39.91766, 116.44784],
+              "gid": "ChIJxzwFRuOs8TURfVcpzTn_ZwY",
+              "photo": "chamo.webp",
+              "alt": "手冲吧台，氛围参考", "ref": true,
+              "brief": [{"icon": "car", "text": "5–8 分"}, {"icon": "clock", "text": "07:30–19:30"}],
+              "notes": [
+                {"icon": "pin", "text": "朝阳门外大街 6 号院 8 号楼 101（新城国际）"},
+                {"icon": "coffee", "text": ["茫茫海 dirty", "五十铃与柚子", "海盐可可卡布奇诺"]},
+                {"icon": "money", "text": "人均约 39 元"},
+                {"icon": "car", "text": "和嘉里、金台夕照在同一条线上，打车往返顺路"},
+                {"icon": "walk", "text": "离嘉里约 1.1 km，走 18 分钟"},
+                {"icon": "award", "text": "北京本地自烘焙，「小雏菊」第 2 家店"}
+              ]
+            },
+            {
+              "name": "il gatto",
+              "icon": "coffee",
+              "at": [39.9146, 116.44259],
+              "gid": "ChIJ4fGjBx6t8TURkNKAcHhHY-k",
+              "photo": "ilgatto.webp",
+              "alt": "il gatto 门头，秀水东街 1 号",
+              "brief": [{"icon": "train", "text": "1 站"}, {"icon": "clock", "text": "09:00–19:00"}],
+              "notes": [
+                {"icon": "pin", "text": "秀水东街 1 号，圭亚那大使馆对面"},
+                {"icon": "coffee", "text": ["小王子拼配", "夏威夷果奶咖", "微批次手冲"]},
+                {"icon": "train", "text": "1 号线国贸 → 永安里，怕冷就坐这个"},
+                {"icon": "walk", "text": "约 1.6 km，31 分钟；打车 5–8 分钟"},
+                {"icon": "award", "text": "2013 年老牌自烘焙，2026 中国百强咖啡榜第 58"}
+              ]
+            }
+          ]
+        },
+        {
+          "name": "6 层露台",
+          "icon": "sunset",
+          "time": ["16:40", "17:30"],
+          "at": [39.91145, 116.4534],
+          "gid": "ChIJ1x2t7AOt8TURi_cOVyVpRAE",
+          "photo": "cctv.webp", "focus": [0, 12, 1.7],
+          "alt": "从国贸看 CCTV 大楼和 CBD 夜景",
+          "leg": {
+            "mode": "walk",
+            "m": 80,
+            "min": 3,
+            "indoor": true,
+            "via": "坐观光直梯上去，时间含等梯",
+            "source": "室内直梯估算",
+            "path": [[39.91145, 116.45251]]
+          },
+          "look": [{"name": "CCTV", "at": [39.91472, 116.45842]}],
+          "notes": [
+            {"icon": "pin", "text": "国贸商城北区，免费，不用进蓝蛙"},
+            {"icon": "sunset", "text": "17:05–17:25 是蓝调，天黑前到位"},
+            {"icon": "view", "text": "无遮挡平视「大裤衩」，先占栏杆位"},
+            {"icon": "tripod", "text": "风大，别带落地三脚架；桌面支架或八爪鱼固定在宽栏杆上"}
+          ]
+        },
+        {
+          "name": "麵劇場·昇龍",
+          "icon": "noodle",
+          "time": ["17:40", "19:00"],
+          "at": [39.91269, 116.45275],
+          "gid": "ChIJl-L84v2s8TURTmt1CLSr0Xs",
+          "photo": "ramen.webp",
+          "alt": "热鸡汤拉面", "ref": true,
+          "leg": {
+            "mode": "walk",
+            "m": 650,
+            "min": 10,
+            "indoor": false,
+            "via": "下楼出北区，沿东三环辅路往北，过光华路口就到",
+            "source": "实测道路步行",
+            "path": [[39.91154, 116.455], [39.91158, 116.45534], [39.91206, 116.45534], [39.91269, 116.45533]]
+          },
+          "notes": [
+            {"icon": "pin", "text": "北京嘉里中心"},
+            {"icon": "noodle", "text": ["鱼介酱油鸡汤", "贝汁盐"]},
+            {"icon": "ban", "text": "油拌面一般，跳过"},
+            {"icon": "swap", "text": "售罄或排太久：嘉里中心热汤中餐，或往东去 SKP-S 地下「歌志轩」"}
+          ]
+        },
+        {
+          "name": "回广安门内",
+          "icon": "train",
+          "time": ["19:00"],
+          "at": [39.91596, 116.45553],
+          "gid": "ChIJBd1Zg_6s8TURY2p000bLUTY",
+          "photo": "jintaixizhao.webp",
+          "alt": "10 号线金台夕照站站台",
+          "leg": {
+            "mode": "walk",
+            "m": 350,
+            "min": 6,
+            "indoor": false,
+            "via": "走景华南街，再沿东三环辅路往北",
+            "source": "实测道路步行",
+            "path": [[39.91318, 116.45275], [39.91329, 116.45542], [39.91581, 116.45524]]
+          },
+          "notes": [
+            {"icon": "pin", "text": "金台夕照站 A 西北口，也可以回国贸站"},
+            {"icon": "route", "text": "10 号线 → 双井 → 7 号线"},
+            {"icon": "people", "text": "周六晚没有通勤高峰，吃饱随时走"}
+          ]
+        }
+      ]
+    }
+  ]
+}

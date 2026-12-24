@@ -1,0 +1,22 @@
+body { min-height: 100dvh; padding: max(28px, env(safe-area-inset-top)) 20px max(28px, env(safe-area-inset-bottom)); }
+h1 { margin: 14px 2px 18px; font-size: 30px; font-weight: 600; letter-spacing: .04em; }
+#shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 16px; }
+
+.book { position: relative; display: block; aspect-ratio: 4 / 5; max-height: calc(100dvh - 150px); width: 100%; border-radius: 26px; overflow: hidden; color: #fff; box-shadow: var(--shadow); transition: transform .2s var(--ease-out); }
+.book:active { transform: scale(.985); }
+.book img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.book::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(6, 10, 18, .1), rgba(6, 10, 18, .22) 45%, rgba(6, 10, 18, .8)); }
+.book > :not(img) { position: absolute; z-index: 1; }
+.book .route { top: 26px; right: 26px; width: 36%; height: auto; aspect-ratio: 1; overflow: visible; stroke-width: 2.4; filter: drop-shadow(0 1px 5px rgba(0, 0, 0, .45)); }
+.book .route circle { fill: #fff; stroke: none; }
+.book h2 { left: 24px; bottom: 56px; font-size: 38px; font-weight: 600; line-height: 1.1; letter-spacing: .02em; }
+.book p { left: 24px; bottom: 24px; display: flex; gap: 14px; font-size: 20px; line-height: 1; }
+.book p span { display: inline-flex; align-items: center; gap: 4px; }
+.book p svg { width: 17px; height: 17px; }
+
+/* 路线自己画出来 */
+.book .route path { stroke-dasharray: 1; animation: trace 1.6s cubic-bezier(.65, 0, .35, 1) .15s backwards; }
+.book .route circle { animation: dot .3s var(--ease-out) var(--d) backwards; }
+@keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes dot { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .book .route * { animation: none; } .book:active { transform: none; } }

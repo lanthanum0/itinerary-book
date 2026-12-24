@@ -1,0 +1,33 @@
+/* 令牌。四档光线由 app/sun.js 的 light() 决定，写在 data-light 上；整页一个，每张卡片也各有一个，卡片总是自己那段时间的颜色。 */
+@font-face { font-family: Numerals; src: url(numerals.woff2) format('woff2'); font-weight: 500; font-display: swap; } /* Barlow Condensed，SIL OFL 1.1，只含数字 */
+
+:root, [data-light=day] {
+  --bg: #eef2f5; --ground: #f2f3f0; --card: #ffffff; --ink: #101821; --ink-2: #5b6774; --line: rgba(16, 24, 33, .1);
+  --lamp: #cb7618; --sky: #2b74c4;            /* 室内 = 灯光，户外 = 天空 */
+  --shadow: 0 1px 2px rgba(16, 24, 33, .08), 0 12px 32px rgba(16, 24, 33, .16);
+  --deep: #15263b;                            /* 卡片头图左边放字的底色 */
+  --float: #ffffff; --rim: transparent;        /* 浮在地图上的按钮和菜单；入夜后比地图亮一档，加一圈细边 */
+  --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --num: Numerals, -apple-system, "PingFang SC", "Noto Sans SC", sans-serif;
+  --ease: cubic-bezier(.32, .72, 0, 1); --ease-out: cubic-bezier(.23, 1, .32, 1);
+}
+[data-light=gold] { --float: #fffdfa; --rim: transparent; --deep: #35271b; --bg: #f5e8d5; --ground: #f5e8d3; --card: #fffdfa; --ink: #20170f; --ink-2: #725f4d; --line: rgba(60, 38, 14, .12); --lamp: #c87414; --sky: #3a72ad; --shadow: 0 1px 2px rgba(60, 38, 14, .08), 0 12px 32px rgba(60, 38, 14, .16); }
+[data-light=dusk] { --deep: #172448; --float: #2d4277; --rim: rgba(255, 255, 255, .16); --bg: #1c2d55; --ground: #35415f; --card: #22345f; --ink: #f1f4ff; --ink-2: #b4c2e4; --line: rgba(255, 255, 255, .14); --lamp: #ffc061; --sky: #9fccff; --shadow: 0 1px 2px rgba(5, 10, 30, .3), 0 12px 32px rgba(5, 10, 30, .4); }
+[data-light=night] { --deep: #0c111c; --float: #2a344c; --rim: rgba(255, 255, 255, .16); --bg: #0b101b; --ground: #171d2b; --card: #161d2c; --ink: #eef1f8; --ink-2: #98a3b8; --line: rgba(255, 255, 255, .11); --lamp: #ffc061; --sky: #8ec4ff; --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 12px 32px rgba(0, 0, 0, .5); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { background: var(--bg); transition: background-color .6s; -webkit-text-size-adjust: 100%; }
+body { font: 16px/1.45 var(--sans); color: var(--ink); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+svg { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+a { color: inherit; text-decoration: none; }
+button { all: unset; box-sizing: border-box; cursor: pointer; }
+ol, ul { list-style: none; }
+:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }
+.num { font-family: var(--num); font-weight: 500; font-variant-numeric: tabular-nums; letter-spacing: .005em; }
+
+/* 首页的封面照片接到行程页的封面卡片上 */
+@view-transition { navigation: auto; }
+::view-transition-group(cover) { animation-duration: .48s; animation-timing-function: var(--ease); }
+::view-transition-old(cover), ::view-transition-new(cover) { width: 100%; height: 100%; object-fit: cover; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .28s; }
+@media (prefers-reduced-motion: reduce) { ::view-transition-group(cover) { animation-duration: .01ms; } }
