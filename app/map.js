@@ -482,17 +482,22 @@ export function createMap(el, trip, on) {
     });
     map.on('click', single);
     map.on('webglcontextrestored', () => map.once('styledata', recolor)); // 切回前台时重画，颜色按现在的来
-    try {
-      map.setStyle(await vectorStyle(TONES[tone], labels(trip)), { diff: false });
-      map.once('styledata', recolor);
-      let waited = 0; // 页面在后台时不算
-      const watch = setInterval(() => {
-        const come = !!map.style && map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' }).length > 0;
-        if (come || (!document.hidden && ++waited > 10)) clearInterval(watch);
-        if (!come && waited > 10) backup('瓦片没来');
-        if (come || waited > 10) setTimeout(() => pair(ml).catch(console.warn), 500);
-      }, 1000);
-    } catch (e) { backup(e); pair(ml).catch(console.warn); }
+    if (!trip.world) {
+      backup('国内默认高德');
+      setTimeout(() => pair(ml).catch(console.warn), 500);
+    } else {
+      try {
+        map.setStyle(await vectorStyle(TONES[tone], labels(trip)), { diff: false });
+        map.once('styledata', recolor);
+        let waited = 0; // 页面在后台时不算
+        const watch = setInterval(() => {
+          const come = !!map.style && map.querySourceFeatures('openmaptiles', { sourceLayer: 'transportation' }).length > 0;
+          if (come || (!document.hidden && ++waited > 10)) clearInterval(watch);
+          if (!come && waited > 10) backup('瓦片没来');
+          if (come || waited > 10) setTimeout(() => pair(ml).catch(console.warn), 500);
+        }, 1000);
+      } catch (e) { backup(e); pair(ml).catch(console.warn); }
+    }
   })().catch((e) => {
     console.warn('没有底图，只显示路线', e);
     if (!map) for (const x of el.querySelectorAll('.maplibregl-canvas-container, .maplibregl-control-container')) x.remove(); // 不留空画布挡着图钉
